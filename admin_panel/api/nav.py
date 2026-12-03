@@ -15,7 +15,7 @@ retention policy, and the pages become frequent in the awesomebar too.
 
 import frappe
 
-from .auth import require_admin
+from .auth import FINANCIAL_ROLES, require_admin
 from .common import handle_api_errors
 from .nav_core import FREQUENT_WINDOW_DAYS, NAV_GROUPS, by_route, normalize_route, rank_frequent
 
@@ -39,9 +39,10 @@ def _frequent(known):
 def _visible(link):
 	"""Hide a doctype tile the user cannot read, so no tile 403s on click.
 
-	Pages carry no per-tile check: they are all gated by the same ADMIN_ROLES
-	the caller of this endpoint has already passed.
+	Financial support requires an Accounts Manager or System Manager.
 	"""
+	if link["route"] == "usdt-send-support":
+		return not set(FINANCIAL_ROLES).isdisjoint(frappe.get_roles())
 	if link["kind"] != "doctype":
 		return True
 	return frappe.has_permission(link["doctype"], "read")

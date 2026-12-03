@@ -13,6 +13,7 @@
 (function () {
 	// Mirrors nav_core.NAV_GROUPS — pages by route, doctypes by name.
 	const PAGES = [
+		"usdt-send-support",
 		"transfer-requests",
 		"system-accounts",
 		"account-hub",

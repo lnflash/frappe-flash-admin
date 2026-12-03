@@ -88,6 +88,14 @@ def ensure_service_account_roles():
 def sync_pages():
 	pages = [
 		{
+			"name": "usdt-send-support",
+			"page_name": "usdt-send-support",
+			"title": "USDT Send Support",
+			"module": "Admin Panel",
+			"standard": "Yes",
+			"roles": [{"role": "System Manager"}, {"role": "Accounts Manager"}],
+		},
+		{
 			"name": "alert-users",
 			"title": "Alert Users",
 			"module": "Admin Panel",
@@ -113,7 +121,7 @@ def sync_pages():
 			"title": "Dashboard",
 			"module": "Admin Panel",
 			"standard": "Yes",
-			# The ONLY page here that carries roles, and it is load-bearing:
+			# The dashboard roles determine the landing page:
 			# this is the desk home page (see ensure_desk_home_page), and
 			# boot.add_home_page falls back to the Workspaces view when
 			# Page.is_permitted() says no. Role-gating the page is therefore

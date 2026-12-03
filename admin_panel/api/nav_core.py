@@ -45,6 +45,7 @@ NAV_GROUPS = (
 	{
 		"title": "Money movement",
 		"links": (
+			_page("USDT Send Support", "usdt-send-support", "US", "Verify a USDT send in Checking"),
 			_page(
 				"Transfer Requests",
 				"transfer-requests",

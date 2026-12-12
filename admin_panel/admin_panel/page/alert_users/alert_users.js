@@ -373,8 +373,62 @@ frappe.pages["alert-users"].on_page_load = function (wrapper) {
 		});
 	}
 
+	// frappe.call hands a non-2xx response to `error` in one of three shapes
+	// (frappe/public/js/frappe/request.js, version-15):
+	//   - the raw jqXHR, for statuses frappe has no handler for (400, 503);
+	//   - the parsed body, for 417 (a frappe.throw);
+	//   - nothing at all, for 500 — its handler calls error_callback() bare.
+	// The endpoints put their reason in the body as {"message": {"error": "..."}}
+	// or {"message": {"errors": [...]}}, so read it from whichever shape arrived.
+	function failureBody(source) {
+		if (!source || typeof source !== "object") return null;
+		if (source.responseJSON && typeof source.responseJSON === "object") {
+			return source.responseJSON;
+		}
+		if (typeof source.responseText === "string") {
+			try {
+				return JSON.parse(source.responseText);
+			} catch (e) {
+				return null;
+			}
+		}
+		if (typeof source.getResponseHeader === "function") return null;
+		return source;
+	}
+
+	function failureReason(body) {
+		const payload = body && body.message;
+		if (!payload || typeof payload !== "object") return "";
+		if (typeof payload.error === "string" && payload.error.trim()) {
+			return payload.error.trim();
+		}
+		if (Array.isArray(payload.errors)) {
+			return payload.errors
+				.map(function (e) {
+					return typeof e === "string" ? e : e && e.message;
+				})
+				.filter(Boolean)
+				.join(", ");
+		}
+		return "";
+	}
+
+	function showSendFailure(reason) {
+		frappe.msgprint({
+			title: "Error",
+			message: reason
+				? `Failed to send alert: ${frappe.utils.escape_html(reason)}`
+				: "Failed to send alert. Please try again.",
+			indicator: "red",
+		});
+	}
+
 	function sendAlert(title, description, alertType, username) {
 		sending = true;
+		// The parsed response body, as frappe hands it to `always`. On a failed
+		// request frappe runs `always` before `error`, and for a 500 `always` is
+		// the only place the body (and so the server's reason) reaches this page.
+		let settledBody = null;
 		$sendButton.prop("disabled", true);
 		$sendButton.html('<span class="btn-text">Sending...</span>');
 
@@ -426,26 +480,19 @@ frappe.pages["alert-users"].on_page_load = function (wrapper) {
 
 					loadAlertHistory();
 				} else {
-					const errorMsg =
-						response.message?.error ||
-						(response.message?.errors ? response.message.errors.join(", ") : "") ||
-						"Unknown error";
-
-					frappe.msgprint({
-						title: "Error",
-						message: `Failed to send alert: ${errorMsg}`,
-						indicator: "red",
-					});
+					showSendFailure(failureReason(response) || "Unknown error");
 				}
 			},
-			error: function () {
-				frappe.msgprint({
-					title: "Error",
-					message: "Failed to send alert. Please try again.",
-					indicator: "red",
-				});
+			error: function (xhrOrBody) {
+				const body = failureBody(xhrOrBody) || failureBody(settledBody);
+				// frappe has already shown the server's own msgprint (a
+				// frappe.throw, a permission error) — a second dialog on top
+				// of it says nothing new.
+				if (body && (body._server_messages || body._error_message)) return;
+				showSendFailure(failureReason(body));
 			},
-			always: function () {
+			always: function (data) {
+				settledBody = data || null;
 				sending = false;
 				setSendButtonIdle();
 			},

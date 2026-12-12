@@ -824,9 +824,9 @@ class AccountHub {
 			this.$.searchResultsList.append(item);
 		});
 
-		if (items.length === 0) {
-			this.$.searchEmpty.show();
-		}
+		// Hide it again once there is something to list: an earlier search
+		// with no match may have left it showing.
+		this.$.searchEmpty.toggle(items.length === 0);
 	}
 
 	filter_local_list(query) {
@@ -947,6 +947,10 @@ class AccountHub {
 		if (clearLocal) {
 			this.$.searchResultsList.empty();
 		}
+		// The parsed response body, as frappe hands it to `always`. On a
+		// failed request frappe runs `always` before `error`, and for a 500
+		// `always` is the only place the body (and so the reason) arrives.
+		let settledBody = null;
 
 		frappe.call({
 			method: "admin_panel.api.admin_api.search_account_smart",
@@ -970,10 +974,16 @@ class AccountHub {
 				// A real failure (503 upstream, 500) lands here, not in
 				// callback — surface the server's reason when it sent one, and
 				// blame the connection only when it sent nothing.
-				const serverMsg = accountHubFailureReason(err);
+				const source = err || settledBody;
+				// frappe already printed a frappe.throw's own message.
+				if (source && (source._server_messages || source._error_message)) return;
+				const serverMsg = accountHubFailureReason(source);
 				this.show_search_error(
 					serverMsg || "Could not reach the server. Check your connection and try again."
 				);
+			},
+			always: (data) => {
+				settledBody = data || null;
 			},
 		});
 	}
@@ -986,6 +996,8 @@ class AccountHub {
 		if (clearLocal || !this.$.searchResultsList.children().length) {
 			this.$.searchResultsList.empty();
 			this.$.searchEmpty.show();
+		} else {
+			this.$.searchEmpty.hide();
 		}
 	}
 
@@ -1924,6 +1936,10 @@ class AccountHub {
 			primary_action_label: isLock ? "Lock Account" : "Activate Account",
 			primary_action: (values) => {
 				d.hide();
+				// The parsed response body, as frappe hands it to `always`
+				// (before `error`); for a 500 it is the only copy of the
+				// server's reason.
+				let settledBody = null;
 				frappe.call({
 					method: "admin_panel.api.admin_api.update_account_status_api",
 					args: {
@@ -1967,9 +1983,10 @@ class AccountHub {
 						}
 					},
 					error: (err) => {
+						const source = err || settledBody;
 						// frappe already printed a frappe.throw's own message.
-						if (err && (err._server_messages || err._error_message)) return;
-						const reason = accountHubFailureReason(err);
+						if (source && (source._server_messages || source._error_message)) return;
+						const reason = accountHubFailureReason(source);
 						frappe.msgprint({
 							title: "Error",
 							indicator: "red",
@@ -1977,6 +1994,9 @@ class AccountHub {
 								? frappe.utils.escape_html(reason)
 								: `Failed to ${isLock ? "lock" : "activate"} account`,
 						});
+					},
+					always: (data) => {
+						settledBody = data || null;
 					},
 				});
 			},

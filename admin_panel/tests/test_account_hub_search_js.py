@@ -114,11 +114,38 @@ def test_an_upstream_failure_shows_the_servers_reason(search):
 
 
 @needs_node
+def test_a_500_shows_the_reason_frappe_only_hands_to_always(search):
+	"""frappe v15 calls error_callback() bare on a 500; the body (an unhandled
+	GraphQLError's reason) only reaches `always`."""
+	result = search["server_error_500"]
+
+	assert result["errorBanner"] is True
+	assert result["errorText"] == "GraphQL error: Not authorized"
+
+
+@needs_node
 def test_a_failure_with_no_reason_blames_the_connection(search):
-	for name in ("server_error_500", "connection_dropped"):
+	for name in ("server_error_500_no_body", "connection_dropped"):
 		result = search[name]
 		assert result["errorBanner"] is True, name
 		assert result["errorText"] == "Could not reach the server. Check your connection and try again."
+
+
+@needs_node
+def test_a_stale_empty_state_clears_when_local_hits_remain(search):
+	"""Enter on a no-match query leaves "No accounts found" up; typing again
+	lists local rows and a debounced no-match keeps them, so the empty state
+	must go."""
+	result = search["stale_empty_state_with_local_hits"]
+
+	assert result["emptyState"] is False
+	assert result["resultsKept"] == 1
+	assert result["errorBanner"] is False
+
+
+@needs_node
+def test_listing_rows_hides_the_empty_state(search):
+	assert search["render_after_empty"] == {"afterRows": False, "afterNoRows": True}
 
 
 @needs_node
@@ -132,15 +159,96 @@ def test_failure_reason_reads_every_shape_frappe_hands_back(search):
 	}
 
 
-def test_status_change_errors_use_the_shared_reason_reader():
-	"""The lock/activate error path used to read err.responseJSON.exception,
-	which a whitelisted method's {"error": ...} body never carries."""
-	js = source()
-	body = js.split("change_status(newStatus) {", 1)[1].split("\n\t}\n", 1)[0]
+LOCKED_OK = {"message": "Account locked successfully", "indicator": "green"}
 
-	assert "accountHubFailureReason(err)" in body
-	assert "responseJSON?.exception" not in body
-	assert "result.warning" in body
+
+@needs_node
+def test_status_change_sends_the_dialog_values(search):
+	result = search["status"]["applied"]
+
+	assert result["dialogs"] == ["Lock Account"]
+	assert result["method"] == "admin_panel.api.admin_api.update_account_status_api"
+	assert result["args"] == {
+		"uid": "acc-1",
+		"account_uuid": "uuid-1",
+		"username": "latk69",
+		"status": "LOCKED",
+		"comment": "x",
+	}
+	assert search["status"]["activated"]["args"]["status"] == "ACTIVE"
+
+
+@needs_node
+def test_applied_status_change_with_audit_warning_says_not_to_retry(search):
+	"""The change applied in Flash but the ledger row failed: one orange
+	dialog with the (escaped) warning, and still the success alert."""
+	result = search["status"]["applied_with_warning"]
+
+	assert result["msgprints"] == [
+		{
+			"title": "Applied \u2014 audit trail failed",
+			"indicator": "orange",
+			"message": "Account locked, but the &lt;audit&gt; row failed to write \u2014 do not retry.",
+		}
+	]
+	assert result["alerts"] == [LOCKED_OK]
+	assert result["refreshed"] == 1
+
+
+@needs_node
+def test_applied_status_change_is_quiet_apart_from_the_alert(search):
+	result = search["status"]["applied"]
+
+	assert result["msgprints"] == []
+	assert result["alerts"] == [LOCKED_OK]
+	assert result["refreshed"] == 1
+	assert search["status"]["activated"]["alerts"] == [
+		{"message": "Account activated successfully", "indicator": "green"}
+	]
+
+
+@needs_node
+def test_refused_status_change_shows_the_mutation_error(search):
+	result = search["status"]["refused"]
+
+	assert result["msgprints"] == [{"title": "Error", "indicator": "red", "message": "Account not found"}]
+	assert result["alerts"] == []
+	assert result["refreshed"] == 0
+
+
+@needs_node
+def test_status_change_400_shows_the_servers_reason_escaped(search):
+	"""The error path used to read err.responseJSON.exception, which a
+	whitelisted method's {"error": ...} body never carries."""
+	result = search["status"]["bad_request_400"]
+
+	assert result["msgprints"] == [
+		{"title": "Error", "indicator": "red", "message": "Invalid &lt;b&gt;status&lt;/b&gt;"}
+	]
+	assert result["alerts"] == []
+
+
+@needs_node
+def test_status_change_417_leaves_frappes_own_dialog_alone(search):
+	result = search["status"]["frappe_throw_417"]
+
+	assert result["frappeDialogs"], "the scenario must print frappe's own message"
+	assert result["msgprints"] == []
+	assert result["alerts"] == []
+
+
+@needs_node
+def test_status_change_500_shows_the_reason_frappe_only_hands_to_always(search):
+	"""An unhandled GraphQLError becomes a 500 whose body reaches `always`
+	only; the operator must still see why the lock failed."""
+	result = search["status"]["server_error_500"]
+
+	assert result["msgprints"] == [
+		{"title": "Error", "indicator": "red", "message": "GraphQL error: Not authorized"}
+	]
+	assert search["status"]["server_error_500_no_body"]["msgprints"] == [
+		{"title": "Error", "indicator": "red", "message": "Failed to lock account"}
+	]
 
 
 def test_graphql_client_treats_invalid_account_id_as_not_found():

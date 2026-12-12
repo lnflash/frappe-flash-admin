@@ -83,7 +83,7 @@ class GraphQLClient:
 		UNEXPECTED_CLIENT_ERROR wrapping InvalidAccountIdError (not NOT_FOUND).
 		Smart search probes usernames against the by-id lookup as a fallback, so
 		that shape must read as "no match" — otherwise every not-found search
-		503s instead of returning the friendly 404 (seen on TEST 2026-07-10).
+		503s instead of returning an empty result (seen on TEST 2026-07-10).
 		"""
 		if error.get("code") in ("NOT_FOUND", "INVALID_INPUT"):
 			return True

@@ -1114,13 +1114,12 @@ def search_account_smart(query):
 		else:
 			account = client.get_account_by_id(query)
 
-		if account is not None:
-			return account
-
-		frappe.response["http_status_code"] = 404
-		return {
-			"error": "Account not found in Flash. Try searching by phone (+1...), email, username, or account ID."
-		}
+		# No match is an answer, not a failure: return nothing with a 200. A 404
+		# here made frappe.call raise its own "Not found — The resource you are
+		# looking for is not available" dialog on every partial username the
+		# Account Hub's debounced search sent, and then route to the page's
+		# error callback, which read it as a dropped connection.
+		return account
 
 	except (ValueError, requests_lib.exceptions.RequestException, GraphQLError) as e:
 		frappe.logger().error(f"Flash API unavailable for search_account_smart ('{query}'): {e}")
@@ -1145,6 +1144,12 @@ def get_upgrade_requests_by_account(username):
 	)
 
 	return {"data": records, "total": len(records)}
+
+
+# Compliance Audit Event reference for a change made to a Flash account (not
+# an ERP document). The ledger's reference fields are Data, so this need not
+# name a DocType; reference_name carries the Flash account uid.
+FLASH_ACCOUNT_REFERENCE = "Flash Account"
 
 
 @frappe.whitelist()
@@ -1173,9 +1178,41 @@ def update_account_status_api(uid=None, account_uuid=None, username=None, status
 		frappe.response["http_status_code"] = 400
 		return {"success": False, "error": "Account UID is required to update status in Flash"}
 
-	result = client.update_account_status(account_uid, status, comment)
-	audit_log("update_status", "Flash Account", account_uid, {"status": status, "comment": comment})
-	return result or {"success": True}
+	result = client.update_account_status(account_uid, status, comment) or {}
+	if result.get("errors"):
+		# Flash refused the change; nothing happened, so nothing is audited.
+		return result
+
+	# The status change is live in Flash and cannot be rolled back from here,
+	# so record it in the compliance ledger. Not an auth.audit_log Comment: a
+	# Comment's reference_doctype is a Link to DocType and "Flash Account" is
+	# not one, so every lock and unlock failed that insert, and the
+	# frappe.throw inside it ("Reference Document Type must be set first")
+	# reached the operator as an error dialog after a change that had worked.
+	# The ledger's reference fields are plain Data and take the Flash uid.
+	try:
+		record_event(
+			"account_status_changed",
+			FLASH_ACCOUNT_REFERENCE,
+			account_uid,
+			{"status": status, "comment": comment or "", "username": username or ""},
+		)
+		frappe.db.commit()
+	except Exception as exc:
+		frappe.db.rollback()
+		detail = (
+			f"Flash account {account_uid} (username {username!r}) was set to {status} "
+			f"but the Compliance Audit Event write failed: {exc}"
+		)
+		frappe.logger().error(detail)
+		_record_unauditable_send(f"Account status audit failed for {account_uid}", detail)
+		return {
+			**result,
+			"success": True,
+			"warning": f"Status set to {status}, but the audit trail failed to write — do not retry.",
+		}
+
+	return {**result, "success": True}
 
 
 @frappe.whitelist()

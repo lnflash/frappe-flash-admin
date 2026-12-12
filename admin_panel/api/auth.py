@@ -75,6 +75,12 @@ def audit_log(action, doc_type, doc_name, details=None):
 	    doc_name: Document name/ID
 	    details: Optional dict with additional context
 	"""
+	# A failed insert raises through frappe.throw, which first queues its
+	# message for the response. Swallowing the exception alone still shows the
+	# operator an error dialog after an action that succeeded, so drop whatever
+	# this write queued along with it.
+	message_log = getattr(getattr(frappe, "local", None), "message_log", None)
+	queued_before = len(message_log) if isinstance(message_log, list) else None
 	try:
 		log = frappe.get_doc(
 			{
@@ -86,6 +92,8 @@ def audit_log(action, doc_type, doc_name, details=None):
 			}
 		)
 		log.insert(ignore_permissions=True)
-	except Exception:
+	except Exception as exc:
 		# Audit logging is best-effort — don't block the operation
-		frappe.logger().warning(f"Failed to write audit log for {action} on {doc_type} {doc_name}")
+		if queued_before is not None:
+			del message_log[queued_before:]
+		frappe.logger().warning(f"Failed to write audit log for {action} on {doc_type} {doc_name}: {exc}")

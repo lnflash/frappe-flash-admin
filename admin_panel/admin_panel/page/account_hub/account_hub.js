@@ -41,6 +41,37 @@ function debounce(func, wait) {
 	};
 }
 
+/* The reason a failed frappe.call carried, or "" when it carried none.
+   frappe.call hands a non-2xx response to `error` as the raw jqXHR for
+   statuses frappe has no handler for (400, 503, a dropped connection), as
+   the parsed body for a 417, and as nothing at all for 404 and 500
+   (frappe/public/js/frappe/request.js, version-15). The endpoints put their
+   reason in the body as {"message": {"error": "..."}} or
+   {"message": {"errors": [...]}}. */
+function accountHubFailureReason(source) {
+	if (!source || typeof source !== "object") return "";
+	let body = source;
+	if (source.responseJSON && typeof source.responseJSON === "object") {
+		body = source.responseJSON;
+	} else if (typeof source.responseText === "string") {
+		try {
+			body = JSON.parse(source.responseText);
+		} catch (e) {
+			return "";
+		}
+	}
+	const payload = body && typeof body.message === "object" ? body.message : body;
+	if (!payload || typeof payload !== "object") return "";
+	if (typeof payload.error === "string" && payload.error.trim()) return payload.error.trim();
+	if (Array.isArray(payload.errors)) {
+		return payload.errors
+			.map((e) => (typeof e === "string" ? e : e && e.message))
+			.filter(Boolean)
+			.join(", ");
+	}
+	return "";
+}
+
 const ACCOUNT_LEVELS = {
 	ZERO: "ZERO",
 	ONE: "ONE",
@@ -923,35 +954,39 @@ class AccountHub {
 			callback: (res) => {
 				this.$.searchLoading.hide();
 				const result = res.message;
-				if (!result || result.error) {
-					this.show_search_error(
-						result?.error ||
-							"Account not found. Try searching by phone (+1...), email, username, or account ID."
-					);
+				if (result && result.error) {
+					this.show_search_error(result.error);
+					return;
+				}
+				if (!result) {
+					// No Flash account matches: an empty result, not an error.
+					this.show_no_search_match(clearLocal);
 					return;
 				}
 				this.show_search_result(result);
 			},
 			error: (err) => {
 				this.$.searchLoading.hide();
-				// Non-2xx responses (404 not-found, 503 upstream) land here, not
-				// in callback — surface the server's message when it sent one
-				// instead of always blaming the connection.
-				const serverMsg =
-					(err && typeof err.error === "string" && err.error) ||
-					(err &&
-						err.responseJSON &&
-						typeof err.responseJSON.error === "string" &&
-						err.responseJSON.error) ||
-					(err &&
-						err.message &&
-						typeof err.message.error === "string" &&
-						err.message.error);
+				// A real failure (503 upstream, 500) lands here, not in
+				// callback — surface the server's reason when it sent one, and
+				// blame the connection only when it sent nothing.
+				const serverMsg = accountHubFailureReason(err);
 				this.show_search_error(
 					serverMsg || "Could not reach the server. Check your connection and try again."
 				);
 			},
 		});
+	}
+
+	show_no_search_match(clearLocal) {
+		this.$.searchError.hide();
+		// The debounced search keeps the local fuzzy matches on screen; they
+		// stay. An explicit (Enter) search cleared the list first, so say
+		// there is nothing to show.
+		if (clearLocal || !this.$.searchResultsList.children().length) {
+			this.$.searchResultsList.empty();
+			this.$.searchEmpty.show();
+		}
 	}
 
 	show_search_error(msg) {
@@ -1909,6 +1944,16 @@ class AccountHub {
 								message: formatApiErrors(result.errors),
 							});
 						} else {
+							// Applied in Flash, but the compliance ledger row
+							// failed: still a success, and retrying would
+							// only apply the same change twice.
+							if (result.warning) {
+								frappe.msgprint({
+									title: "Applied — audit trail failed",
+									indicator: "orange",
+									message: frappe.utils.escape_html(result.warning),
+								});
+							}
 							frappe.show_alert(
 								{
 									message: `Account ${
@@ -1922,13 +1967,15 @@ class AccountHub {
 						}
 					},
 					error: (err) => {
+						// frappe already printed a frappe.throw's own message.
+						if (err && (err._server_messages || err._error_message)) return;
+						const reason = accountHubFailureReason(err);
 						frappe.msgprint({
 							title: "Error",
 							indicator: "red",
-							message:
-								err?.responseJSON?.exception ||
-								err?.message ||
-								`Failed to ${isLock ? "lock" : "activate"} account`,
+							message: reason
+								? frappe.utils.escape_html(reason)
+								: `Failed to ${isLock ? "lock" : "activate"} account`,
 						});
 					},
 				});

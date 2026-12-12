@@ -139,6 +139,76 @@ def test_a_delivered_but_unaudited_broadcast_tells_the_operator_not_to_resend(pa
 	assert result["message"] == ""
 
 
+# --- non-2xx failures ---
+#
+# The endpoints answer a failed send with http 400/500/503, which frappe.call
+# routes to `error`, not `callback`. The page used to print a fixed "please try
+# again" there, so the operator never learned why a send failed.
+
+
+def _only_dialog(result):
+	assert len(result["msgprints"]) == 1, result["msgprints"]
+	return result["msgprints"][0]
+
+
+def test_a_400_send_tells_the_operator_why_it_failed(page):
+	result = page["a_400_send_shows_the_servers_reason"]
+	dialog = _only_dialog(result)
+
+	assert dialog["message"] == (
+		"Failed to send alert: User has no registered device tokens. They may not have "
+		"logged in on a device with notifications enabled."
+	)
+	assert dialog["indicator"] == "red"
+	# A failure leaves the form for a retry and releases the button.
+	assert result["username"] == "jaceth2009"
+	assert result["title"] == "Update Flash"
+	assert result["button"]["disabled"] is False
+
+
+def test_a_503_send_tells_the_operator_why_it_failed(page):
+	dialog = _only_dialog(page["a_503_send_shows_the_servers_reason"])
+
+	assert dialog["message"] == "Failed to send alert: User Alerts is mid-migration — retry shortly"
+
+
+def test_a_500_send_reads_the_reason_frappe_passes_only_to_always(page):
+	dialog = _only_dialog(page["a_500_send_shows_the_reason_frappe_only_hands_to_always"])
+
+	assert dialog["message"] == "Failed to send alert: Failed to send notification"
+
+
+def test_a_failure_reason_is_escaped_before_it_is_rendered(page):
+	dialog = _only_dialog(page["a_failure_reason_is_escaped"])
+
+	assert "&lt;b&gt;input&lt;/b&gt;" in dialog["message"]
+	assert "<b>" not in dialog["message"]
+
+
+def test_a_thrown_error_is_not_doubled_by_the_page(page):
+	# frappe prints a frappe.throw's own message; the page adds nothing.
+	result = page["a_thrown_error_is_shown_once"]
+
+	assert len(result["msgprints"]) == 1
+	assert "Failed to send alert" not in str(result["msgprints"][0])
+
+
+def test_a_failure_with_no_reason_still_says_it_failed(page):
+	# Negative control: no body (a dropped connection) keeps the generic text
+	# rather than an empty "Failed to send alert: ".
+	dialog = _only_dialog(page["a_failure_with_no_body_falls_back_to_the_generic_text"])
+
+	assert dialog["message"] == "Failed to send alert. Please try again."
+
+
+def test_a_400_broadcast_tells_the_operator_why_it_failed(page):
+	result = page["a_400_broadcast_shows_the_servers_reason"]
+	dialog = _only_dialog(result)
+
+	assert dialog["message"] == "Failed to send alert: Topic not found, Try again later"
+	assert result["button"]["disabled"] is False
+
+
 # --- in-flight guard ---
 
 

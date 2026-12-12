@@ -246,6 +246,31 @@ function load() {
 		ctx.lastCallTo("get_user_alerts").callback({ message: message });
 		return ctx;
 	};
+	// Settle a call the way frappe/public/js/frappe/request.js (version-15)
+	// settles a non-2xx response. jQuery fires the `.always` frappe chains
+	// before its `.fail`, so `always` gets the parsed body first; `error` then
+	// gets the raw jqXHR (statuses frappe has no handler for: 400, 503, and a
+	// dropped connection), the parsed body (417), or nothing (500).
+	ctx.failCall = function (call, status, body) {
+		const text = body === undefined ? "" : JSON.stringify(body);
+		const xhr = {
+			status: status,
+			responseJSON: body,
+			responseText: text,
+			getResponseHeader: function () {
+				return body === undefined ? null : "application/json";
+			},
+		};
+		// frappe.request.cleanup prints any _server_messages before callbacks.
+		if (body && body._server_messages) {
+			frappe.msgprint(JSON.parse(body._server_messages));
+		}
+		call.always(body === undefined ? null : body);
+		if (status === 500) call.error();
+		else if (status === 417) call.error(body);
+		else call.error(xhr);
+		return ctx;
+	};
 	ctx.buttonState = function () {
 		return {
 			disabled: ctx.sendButton().prop("disabled"),
@@ -395,6 +420,74 @@ scenarios.a_failed_send_keeps_the_form_intact = function () {
 		message: ctx.el("#alert-description").val(),
 		msgprints: ctx.msgprints,
 	};
+};
+
+// --- non-2xx failures -------------------------------------------------------
+
+const NO_DEVICE_TOKENS =
+	"User has no registered device tokens. They may not have logged in on a device with notifications enabled.";
+
+function failedDirectSend(status, body) {
+	const ctx = load();
+	ctx.compose({ audience: "user", username: USERNAME, title: TITLE, message: MESSAGE });
+	ctx.clickSend();
+	ctx.acceptConfirm();
+	ctx.failCall(ctx.lastCallTo("send_user_alert"), status, body);
+	return {
+		msgprints: ctx.msgprints,
+		username: ctx.el("#alert-username").val(),
+		title: ctx.el("#alert-title").val(),
+		button: ctx.buttonState(),
+	};
+}
+
+scenarios.a_400_send_shows_the_servers_reason = function () {
+	// The PROD case from 2026-12-12: flash answered with a GraphQL error, the
+	// endpoint returned it with http 400, and the operator saw only the
+	// generic "please try again".
+	return failedDirectSend(400, { message: { success: false, errors: [NO_DEVICE_TOKENS] } });
+};
+
+scenarios.a_503_send_shows_the_servers_reason = function () {
+	return failedDirectSend(503, {
+		message: { success: false, error: "User Alerts is mid-migration — retry shortly" },
+	});
+};
+
+scenarios.a_500_send_shows_the_reason_frappe_only_hands_to_always = function () {
+	return failedDirectSend(500, {
+		message: { success: false, error: "Failed to send notification" },
+	});
+};
+
+scenarios.a_failure_reason_is_escaped = function () {
+	return failedDirectSend(400, { message: { success: false, error: "bad <b>input</b>" } });
+};
+
+scenarios.a_thrown_error_is_shown_once = function () {
+	// A frappe.throw comes back as 417 with _server_messages, which frappe
+	// prints itself before calling `error`. The page must not stack a second
+	// dialog on top of it.
+	return failedDirectSend(417, {
+		exc_type: "ValidationError",
+		_server_messages: JSON.stringify([JSON.stringify({ message: "Not permitted to send" })]),
+	});
+};
+
+scenarios.a_failure_with_no_body_falls_back_to_the_generic_text = function () {
+	return failedDirectSend(0, undefined);
+};
+
+scenarios.a_400_broadcast_shows_the_servers_reason = function () {
+	const ctx = load();
+	ctx.deliverTopics(["EMERGENCY"]);
+	ctx.compose({ audience: "all", alertType: "EMERGENCY", title: TITLE, message: MESSAGE });
+	ctx.clickSend();
+	ctx.acceptConfirm();
+	ctx.failCall(ctx.lastCallTo("send_alert"), 400, {
+		message: { success: false, errors: ["Topic not found", "Try again later"] },
+	});
+	return { msgprints: ctx.msgprints, button: ctx.buttonState() };
 };
 
 // --- in-flight guard --------------------------------------------------------

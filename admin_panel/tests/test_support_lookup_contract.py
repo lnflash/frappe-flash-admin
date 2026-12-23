@@ -172,6 +172,11 @@ def test_graphql_client_supports_fixed_jwt_roles():
 # require_roles (api/auth.py); a new one must be added here deliberately.
 ROLE_GATE_DECORATORS = ("require_roles", "require_admin", "require_financial")
 
+# Endpoints that are open on purpose. two_factor.update_password stands in for
+# frappe's own guest endpoint of that name: it takes the same reset key, reads
+# nothing for the caller, and gives a two-factor user less than frappe does.
+OPEN_ENDPOINTS = {("admin_panel/api/two_factor.py", "update_password")}
+
 WHITELISTED_DEF_RE = re.compile(
 	r"@frappe\.whitelist\([^)]*\)[ \t]*\n((?:[ \t]*@[^\n]*\n)*)[ \t]*def[ \t]+(\w+)"
 )
@@ -196,7 +201,7 @@ def test_every_whitelisted_endpoint_is_role_gated():
 	ungated = sorted(
 		f"{path}::{name}"
 		for path, name, decorators in endpoints
-		if not any(d in decorators for d in ROLE_GATE_DECORATORS)
+		if (path, name) not in OPEN_ENDPOINTS and not any(d in decorators for d in ROLE_GATE_DECORATORS)
 	)
 	assert not ungated, (
 		"every @frappe.whitelist() endpoint must sit behind a role gate — an ungated "

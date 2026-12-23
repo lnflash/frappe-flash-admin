@@ -202,6 +202,12 @@ scheduler_events = {
 
 # Overriding Methods
 # ------------------------------
+
+# Two-factor login: no session without a code, whichever way someone signs in.
+on_login = "admin_panel.api.two_factor.require_code"
+override_whitelisted_methods = {
+	"frappe.core.doctype.user.user.update_password": "admin_panel.api.two_factor.update_password",
+}
 #
 # override_whitelisted_methods = {
 # 	"frappe.desk.doctype.event.event.get_events": "admin_panel.event.get_events"

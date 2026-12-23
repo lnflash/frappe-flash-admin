@@ -208,6 +208,9 @@ on_login = "admin_panel.api.two_factor.require_code"
 override_whitelisted_methods = {
 	"frappe.core.doctype.user.user.update_password": "admin_panel.api.two_factor.update_password",
 }
+
+# SendGrid must not rewrite links in ERP emails, password reset links above all.
+make_email_body_message = "admin_panel.api.email_tracking.turn_off_tracking"
 #
 # override_whitelisted_methods = {
 # 	"frappe.desk.doctype.event.event.get_events": "admin_panel.event.get_events"

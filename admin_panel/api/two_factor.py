@@ -12,12 +12,19 @@ path).
 
 It does nothing while two-factor is off. It covers the "OTP App" method, the
 one Flash uses. "Impersonate" is refused as well while two-factor is on.
+
+Someone with no authenticator yet cannot reset their password by email: Frappe
+emails the setup code after the first password login, so their mailbox alone
+would be enough. An admin sets their password and enrols them with
+``scripts/erp-two-factor.sh`` in lnflash/deployments.
 """
 
 import frappe
 import pyotp
 from frappe import _
-from frappe.twofactor import get_otpsecret_for_, get_verification_method, should_run_2fa
+from frappe.auth import get_login_attempt_tracker, validate_ip_address
+from frappe.core.doctype.activity_log.activity_log import add_authentication_log
+from frappe.twofactor import get_default, get_otpsecret_for_, get_verification_method, should_run_2fa
 from frappe.utils import today
 
 
@@ -28,7 +35,8 @@ class TwoFactorRequired(frappe.AuthenticationError):
 def require_code(login_manager):
 	"""``on_login`` hook: refuse to open a session without a valid code."""
 	user = login_manager.user
-	if not frappe.request or user == "Guest":
+	# Only a real web request has an address; `bench browse` fakes a request.
+	if not frappe.request or not frappe.local.request_ip or user == "Guest":
 		return
 	# Changing your own password while signed in renews your own session.
 	if user == frappe.session.user:
@@ -37,10 +45,15 @@ def require_code(login_manager):
 		return
 
 	code = str(frappe.form_dict.get("otp") or "")
-	# The password login has just checked this code with no allowance. One step
-	# is allowed here so that it cannot expire between the two checks.
-	if code and pyotp.TOTP(get_otpsecret_for_(user)).verify(code, valid_window=1):
-		return
+	if code:
+		# Refuses a locked account, and counts wrong codes towards the lock.
+		tracker = get_login_attempt_tracker(user)
+		# The password login has just checked this code with no allowance. One
+		# step is allowed here so that it cannot expire between the two checks.
+		if pyotp.TOTP(get_otpsecret_for_(user)).verify(code, valid_window=1):
+			return
+		tracker.add_failure_attempt()
+		add_authentication_log("Incorrect Verification code", user, status="Failed")
 
 	frappe.throw(
 		_("Please sign in with your password and your authenticator code."),
@@ -69,6 +82,16 @@ def update_password(
 		)
 	except TwoFactorRequired:
 		user = login_manager.user
+		# Frappe makes these checks after the hook. An error undoes the reset.
+		if not frappe.db.get_value("User", user, "enabled"):
+			frappe.throw(_("User {0} is disabled").format(user), frappe.AuthenticationError)
+		validate_ip_address(user)
+		login_manager.validate_hour()
+		if not get_default(user + "_otplogin"):
+			frappe.throw(
+				_("Ask an administrator to reset your password and set up your authenticator app."),
+				TwoFactorRequired,
+			)
 		login_manager.user = frappe.session.user
 		frappe.clear_messages()
 		frappe.db.set_value("User", user, {"last_password_reset_date": today(), "reset_password_key": ""})

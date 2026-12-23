@@ -22,7 +22,18 @@ class AuthenticationError(Exception):
 @pytest.fixture
 def env(monkeypatch):
 	"""The module under test, with two-factor on and a guest making a request."""
-	state = types.SimpleNamespace(on=True, method="OTP App", saved=[], frappe_update=None)
+	state = types.SimpleNamespace(
+		on=True,
+		method="OTP App",
+		saved=[],
+		frappe_update=None,
+		failures=[],
+		locked=False,
+		enabled=1,
+		enrolled=1,
+		refuse_ip=False,
+		refuse_hour=False,
+	)
 
 	frappe = types.ModuleType("frappe")
 	frappe.AuthenticationError = AuthenticationError
@@ -31,8 +42,18 @@ def env(monkeypatch):
 	frappe.request = object()
 	frappe.session = types.SimpleNamespace(user="Guest")
 	frappe.form_dict = {}
-	frappe.local = types.SimpleNamespace(login_manager=types.SimpleNamespace(user=None))
-	frappe.db = types.SimpleNamespace(set_value=lambda *args: state.saved.append(args))
+
+	def refuse(when):
+		if when:
+			raise AuthenticationError("refused")
+
+	frappe.local = types.SimpleNamespace(
+		request_ip="203.0.113.9",
+		login_manager=types.SimpleNamespace(user=None, validate_hour=lambda: refuse(state.refuse_hour)),
+	)
+	frappe.db = types.SimpleNamespace(
+		set_value=lambda *args: state.saved.append(args), get_value=lambda *args: state.enabled
+	)
 	frappe.clear_messages = lambda: None
 
 	def throw(message, exception):
@@ -44,6 +65,17 @@ def env(monkeypatch):
 	twofactor.should_run_2fa = lambda user: state.on
 	twofactor.get_verification_method = lambda: state.method
 	twofactor.get_otpsecret_for_ = lambda user: f"secret of {user}"
+	twofactor.get_default = lambda key: state.enrolled
+	auth = types.ModuleType("frappe.auth")
+	auth.validate_ip_address = lambda user: refuse(state.refuse_ip)
+
+	def tracker(user):
+		refuse(state.locked)
+		return types.SimpleNamespace(add_failure_attempt=lambda: state.failures.append(user))
+
+	auth.get_login_attempt_tracker = tracker
+	log = types.ModuleType("frappe.core.doctype.activity_log.activity_log")
+	log.add_authentication_log = lambda *args, **kwargs: None
 	utils = types.ModuleType("frappe.utils")
 	utils.today = lambda: "2026-12-23"
 	user_module = types.ModuleType("frappe.core.doctype.user.user")
@@ -56,6 +88,9 @@ def env(monkeypatch):
 	modules = {
 		"frappe": frappe,
 		"frappe.twofactor": twofactor,
+		"frappe.auth": auth,
+		"frappe.core.doctype.activity_log": types.ModuleType("frappe.core.doctype.activity_log"),
+		"frappe.core.doctype.activity_log.activity_log": log,
 		"frappe.utils": utils,
 		"frappe.core": types.ModuleType("frappe.core"),
 		"frappe.core.doctype": types.ModuleType("frappe.core.doctype"),
@@ -88,6 +123,16 @@ def test_refuses_a_wrong_code(env, otp):
 		sign_in(env)
 
 
+def test_wrong_codes_count_towards_the_lock(env):
+	env.frappe.form_dict = {"otp": "000000"}
+	with pytest.raises(env.module.TwoFactorRequired):
+		sign_in(env)
+	assert env.failures == [USER]
+	env.frappe.form_dict, env.locked = {"otp": "123456"}, True
+	with pytest.raises(AuthenticationError):
+		sign_in(env)
+
+
 def test_accepts_the_right_code(env):
 	env.frappe.form_dict = {"otp": "123456"}
 	sign_in(env)
@@ -116,6 +161,9 @@ def test_leaves_other_sign_ins_alone(env):
 	sign_in(env)
 	env.method, env.frappe.request = "OTP App", None
 	sign_in(env)
+	# `bench browse`: a made-up request, with no address
+	env.frappe.request, env.frappe.local.request_ip = object(), None
+	sign_in(env)
 
 
 def test_reset_link_saves_the_password_and_asks_for_a_normal_sign_in(env):
@@ -127,6 +175,21 @@ def test_reset_link_saves_the_password_and_asks_for_a_normal_sign_in(env):
 	assert env.module.update_password("new", key="k") == "/login"
 	assert env.frappe.local.login_manager.user == "Guest"
 	assert env.saved == [("User", USER, {"last_password_reset_date": "2026-12-23", "reset_password_key": ""})]
+
+
+@pytest.mark.parametrize(
+	"setting, value", [("enabled", 0), ("refuse_ip", True), ("refuse_hour", True), ("enrolled", None)]
+)
+def test_reset_is_refused_where_a_sign_in_would_be(env, setting, value):
+	def frappe_update(*_args, **_kwargs):
+		env.frappe.local.login_manager.user = USER
+		env.module.require_code(env.frappe.local.login_manager)
+
+	env.frappe_update = frappe_update
+	setattr(env, setting, value)
+	with pytest.raises(AuthenticationError):
+		env.module.update_password("new", key="k")
+	assert env.saved == []
 
 
 def test_reset_without_two_factor_is_unchanged(env):

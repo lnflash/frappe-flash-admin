@@ -9,8 +9,11 @@ import re
 import frappe
 from frappe import _
 
-# A colon is what turns a path into another kind of address.
-FILE_PATH = re.compile(r"""(id_documents|/files|/private/files)/[^:<>"'`\\\x00-\x1f\x7f]+""")
+# A colon would make the path another kind of address. "..", an encoded "..",
+# "?" and "#" would point the link at something other than a file.
+FILE_PATH = re.compile(
+	r"""(id_documents|/files|/private/files)(/(?!\.\.?(/|$))[^/:<>"`\\?#%\x00-\x1f\x7f]+)+"""
+)
 
 
 def require_file_path(doc, method=None):

@@ -1076,7 +1076,7 @@ class FlashAccountManager {
 							frappe.msgprint({
 								title: "Error",
 								indicator: "red",
-								message: errorMsg,
+								message: frappe.utils.escape_html(errorMsg),
 							});
 						}
 					},
@@ -1085,7 +1085,11 @@ class FlashAccountManager {
 							err?.responseJSON?.exception ||
 							err?.responseJSON?.message ||
 							"Failed to approve request";
-						frappe.msgprint({ title: "Error", indicator: "red", message: msg });
+						frappe.msgprint({
+							title: "Error",
+							indicator: "red",
+							message: frappe.utils.escape_html(msg),
+						});
 					},
 				})
 		);
@@ -1128,7 +1132,7 @@ class FlashAccountManager {
 							frappe.msgprint({
 								title: "Error",
 								indicator: "red",
-								message: errorMsg,
+								message: frappe.utils.escape_html(errorMsg),
 							});
 						}
 					},
@@ -1136,7 +1140,9 @@ class FlashAccountManager {
 						frappe.msgprint({
 							title: "Error",
 							indicator: "red",
-							message: err.message || "Failed to reject request",
+							message: frappe.utils.escape_html(
+								err.message || "Failed to reject request"
+							),
 						});
 					},
 				});

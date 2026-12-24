@@ -47,7 +47,9 @@ def check(monkeypatch):
 		"id_documents/alice/passport_1.jpg",
 		"id_documents/alice_passport.jpg",
 		"/private/files/ID front, page 1.pdf",
+		"/private/files/John's ID.jpg",
 		"/files/id.png",
+		"/files/..id.png",
 	],
 )
 def test_accepts_stored_files(check, value):
@@ -68,6 +70,13 @@ def test_accepts_stored_files(check, value):
 		'id_documents/a".jpg',
 		"id_documents/a\n.jpg",
 		"id_documents/a.jpg\n",
+		"/files/../api/method/ping",
+		"/files/./id.png",
+		"/files/a/..",
+		"/files/%2e%2e/api/method/ping",
+		"/files//example.com",
+		"/files/id.png?a=1",
+		"/files/id.png#a",
 	],
 )
 def test_refuses_anything_else(check, value):

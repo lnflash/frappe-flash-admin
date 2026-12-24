@@ -45,7 +45,7 @@ KEEP_SNAPSHOTS = 20
 # ── Whitelisted endpoints ─────────────────────────────────────────────────
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def start_census():

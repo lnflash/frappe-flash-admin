@@ -43,7 +43,7 @@ def test_run_census_now_is_bench_execute_only_while_start_census_is_whitelisted(
 	assert "def run_census_now" in census_py
 	assert "@frappe.whitelist()" not in "\n".join(lines_above_def(census_py, "run_census_now"))
 	assert "def start_census" in census_py
-	assert "@frappe.whitelist()" in "\n".join(lines_above_def(census_py, "start_census"))
+	assert '@frappe.whitelist(methods=["POST"])' in "\n".join(lines_above_def(census_py, "start_census"))
 
 
 def test_census_defines_stale_run_and_retention_constants():

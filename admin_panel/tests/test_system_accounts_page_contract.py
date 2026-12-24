@@ -28,7 +28,7 @@ def test_read_endpoints_carry_the_financial_gate():
 
 def test_transfer_endpoint_is_system_manager_only_with_cap_and_role_guard():
 	stack = (
-		'@frappe.whitelist()\n@require_roles(["System Manager"])\n'
+		'@frappe.whitelist(methods=["POST"])\n@require_roles(["System Manager"])\n'
 		"@handle_api_errors\ndef transfer_between_system_wallets("
 	)
 	assert stack in API_PY
@@ -45,7 +45,7 @@ def test_watchlist_is_opt_in_for_transfers():
 	assert '"transferable": is_role_account or allow_transfers' in API_PY
 	# management endpoints are all System Manager only
 	for fn in ("add_watchlist_entry", "remove_watchlist_entry", "set_watchlist_transfers"):
-		stack = f'@frappe.whitelist()\n@require_roles(["System Manager"])\n@handle_api_errors\ndef {fn}('
+		stack = f'@frappe.whitelist(methods=["POST"])\n@require_roles(["System Manager"])\n@handle_api_errors\ndef {fn}('
 		assert stack in API_PY, f"{fn} must be whitelisted + System Manager + handle_api_errors"
 	# adding validates the account actually exists in mongo
 	assert "No account found for" in API_PY
@@ -111,7 +111,7 @@ def test_activity_endpoint_revalidates_wallet_membership():
 
 
 def test_funding_invoice_is_financial_gated_membership_checked_and_capped():
-	stack = "@frappe.whitelist()\n@require_financial()\n@handle_api_errors\ndef create_funding_invoice("
+	stack = '@frappe.whitelist(methods=["POST"])\n@require_financial()\n@handle_api_errors\ndef create_funding_invoice('
 	assert (
 		stack in API_PY
 	), "create_funding_invoice must be whitelisted + require_financial + handle_api_errors"

@@ -54,7 +54,8 @@ def test_topup_actions_use_financial_decorator_stack():
 	# complete_cashout).
 	for fn in ("complete_fygaro_topup", "cancel_fygaro_topup"):
 		assert (
-			f"@frappe.whitelist() @require_financial() @handle_api_errors def {fn}(" in normalized
+			f'@frappe.whitelist(methods=["POST"]) @require_financial() @handle_api_errors def {fn}('
+			in normalized
 		), f"{fn} must carry the whitelist/require_financial/handle_api_errors stack"
 
 

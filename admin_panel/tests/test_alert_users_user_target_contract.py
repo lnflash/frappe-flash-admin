@@ -81,7 +81,7 @@ def test_send_user_alert_carries_the_admin_stack():
 	# Order matters — the role check must sit outside handle_api_errors so a
 	# refusal surfaces as a PermissionError rather than a generic 500.
 	assert (
-		"@frappe.whitelist() @require_admin() @handle_api_errors "
+		'@frappe.whitelist(methods=["POST"]) @require_admin() @handle_api_errors '
 		"def send_user_alert(username, title, message):" in normalized
 	)
 

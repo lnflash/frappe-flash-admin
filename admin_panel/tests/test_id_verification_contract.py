@@ -455,7 +455,9 @@ def test_scheduler_targets_exist_and_are_not_endpoints(module, function):
 	],
 )
 def test_decision_endpoints_are_whitelisted_and_admin_gated(signature):
-	stack = f"@frappe.whitelist()\n@require_admin()\n@handle_api_errors\ndef {signature}:"
+	writes = not signature.startswith(("get_id_verification", "get_idv"))
+	whitelist = '@frappe.whitelist(methods=["POST"])' if writes else "@frappe.whitelist()"
+	stack = f"{whitelist}\n@require_admin()\n@handle_api_errors\ndef {signature}:"
 	assert stack in ADMIN_API, f"{signature} is missing the whitelist/require_admin/handle_api_errors stack"
 
 

@@ -616,7 +616,9 @@ def test_autoname_survives_repeated_collisions(bank):
 
 def test_delete_endpoint_is_whitelisted_and_admin_gated():
 	source = (banking.__file__ and open(banking.__file__).read()) or ""
-	stack = "@frappe.whitelist()\n@require_admin()\n@handle_api_errors\ndef delete_bank_account("
+	stack = (
+		'@frappe.whitelist(methods=["POST"])\n@require_admin()\n@handle_api_errors\ndef delete_bank_account('
+	)
 	assert stack in source
 
 

@@ -40,7 +40,7 @@ def get_account_by_phone(phone):
 	return account
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def update_account_level(uid, level, erp_party=None):
@@ -151,7 +151,7 @@ def _record_unauditable_send(summary, detail):
 		pass
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def send_alert(alert_type, title, message):
@@ -236,7 +236,7 @@ def send_alert(alert_type, title, message):
 	return {"success": True, "message": f"Notification sent successfully: {title}"}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def send_user_alert(username, title, message):
@@ -612,7 +612,7 @@ def _decision_payload(req, idv, reason_code, **extra):
 	return payload
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def approve_upgrade_request(request_id, reason_code=None):
@@ -732,7 +732,7 @@ def approve_upgrade_request(request_id, reason_code=None):
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def reject_upgrade_request(request_id, reason=None, reason_code=None):
@@ -801,7 +801,7 @@ def reject_upgrade_request(request_id, reason=None, reason_code=None):
 	return {"success": True, "message": "Request rejected."}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def request_resubmission(request_id, reason_code, note=None):
@@ -899,7 +899,7 @@ def get_idv_settings():
 	return {fieldname: settings.get(fieldname) for fieldname, _ in SETTINGS_FIELDS}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def approve_bank_account_update_request(request_id):
@@ -984,7 +984,7 @@ def approve_bank_account_update_request(request_id):
 	return {"success": True, "message": "Bank account details updated."}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def reject_bank_account_update_request(request_id, reason=None):
@@ -1008,7 +1008,7 @@ def reject_bank_account_update_request(request_id, reason=None):
 	return {"success": True, "message": "Request rejected."}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def get_id_document_url(file_key):
@@ -1152,7 +1152,7 @@ def get_upgrade_requests_by_account(username):
 FLASH_ACCOUNT_REFERENCE = "Flash Account"
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def update_account_status_api(uid=None, account_uuid=None, username=None, status=None, comment=None):
@@ -1215,7 +1215,7 @@ def update_account_status_api(uid=None, account_uuid=None, username=None, status
 	return {**result, "success": True}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def update_user_phone_api(account_uuid=None, phone=None, username=None):
@@ -1247,7 +1247,7 @@ def update_user_phone_api(account_uuid=None, phone=None, username=None):
 	return {"success": True, "local_updates": local_updates}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def validate_merchant_api(merchant_id=None):
@@ -1260,7 +1260,7 @@ def validate_merchant_api(merchant_id=None):
 	return client.validate_merchant(merchant_id)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def delete_merchant_api(merchant_id=None):
@@ -1673,7 +1673,7 @@ def _load_fygaro_topup_for_status_action(request_id, action):
 	return doc
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_financial()
 @handle_api_errors
 def complete_fygaro_topup(request_id, final_amount=None, wallet_id=None):
@@ -1701,7 +1701,7 @@ def complete_fygaro_topup(request_id, final_amount=None, wallet_id=None):
 	return {"success": True, "request_id": doc.request_id, "status": doc.status}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_financial()
 @handle_api_errors
 def cancel_fygaro_topup(request_id, reason=None):
@@ -1919,7 +1919,7 @@ def _settle_cashout(doc, confirmation_code=None):
 	return result
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_financial()
 @handle_api_errors
 def create_cashout_request(cashout_id):
@@ -1943,7 +1943,7 @@ def create_cashout_request(cashout_id):
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_financial()
 @handle_api_errors
 def confirm_cashout_payment(cashout_id, confirmation_code=None):
@@ -1971,7 +1971,7 @@ def confirm_cashout_payment(cashout_id, confirmation_code=None):
 	return result
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_financial()
 @handle_api_errors
 def complete_cashout(cashout_id):
@@ -1991,7 +1991,7 @@ def complete_cashout(cashout_id):
 	return result
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_financial()
 @handle_api_errors
 def record_cashout_payment(cashout_id):

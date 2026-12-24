@@ -78,7 +78,7 @@ def test_write_endpoints_are_whitelisted_and_admin_gated():
 	"""Bank-account writes move real cashout rails — whitelist alone would let
 	any logged-in user redirect a customer's payouts."""
 	for fn in ("add_bank_account", "update_bank_account", "set_default_bank_account"):
-		stack = f"@frappe.whitelist()\n@require_admin()\n@handle_api_errors\ndef {fn}("
+		stack = f'@frappe.whitelist(methods=["POST"])\n@require_admin()\n@handle_api_errors\ndef {fn}('
 		assert stack in BANKING_PY, f"{fn} is missing the whitelist/require_admin/handle_api_errors stack"
 
 
@@ -112,7 +112,7 @@ def test_account_number_collisions_rejected():
 def test_update_never_touches_identity_or_default():
 	"""Mirror of the ENG-509 approve flow: an edit patches details in place —
 	the doc name and is_default flag are owned by other flows."""
-	body = BANKING_PY.split("def update_bank_account(", 1)[1].split("@frappe.whitelist()", 1)[0]
+	body = BANKING_PY.split("def update_bank_account(", 1)[1].split("@frappe.whitelist(", 1)[0]
 	assert ".is_default" not in body
 	assert "is_default =" not in body
 	assert '"is_default"' not in body

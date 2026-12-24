@@ -270,7 +270,7 @@ def get_system_account_activity(wallet_id, page=0, limit=20):
 	return {"wallet_id": wallet_id, "page": page, "transactions": transactions}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_financial()
 @handle_api_errors
 def create_funding_invoice(wallet_id, amount_usd, memo=None):
@@ -437,7 +437,7 @@ def get_system_wallet_balance(wallet_id):
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_roles(["System Manager"])
 @handle_api_errors
 def transfer_between_system_wallets(from_wallet_id, to_wallet_id, amount_usd, memo=None):
@@ -575,7 +575,7 @@ def _find_watchlist_doc(account_ref):
 	return ref, name
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_roles(["System Manager"])
 @handle_api_errors
 def add_watchlist_entry(account_ref, label=None):
@@ -607,7 +607,7 @@ def add_watchlist_entry(account_ref, label=None):
 	return {"success": True, "name": doc.name}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_roles(["System Manager"])
 @handle_api_errors
 def remove_watchlist_entry(account_ref):
@@ -621,7 +621,7 @@ def remove_watchlist_entry(account_ref):
 	return {"success": True}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_roles(["System Manager"])
 @handle_api_errors
 def set_watchlist_transfers(account_ref, allow):

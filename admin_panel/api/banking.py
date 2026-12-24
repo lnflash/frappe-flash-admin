@@ -287,7 +287,7 @@ def clear_removal_marker_when_enabled(doc, method=None):
 		doc.set(REMOVED_BY_CUSTOMER, 0)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def add_bank_account(
@@ -403,7 +403,7 @@ def add_bank_account(
 	return {"success": True, "bank_account": doc.name, "reenabled": False}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def update_bank_account(
@@ -472,7 +472,7 @@ def update_bank_account(
 	return {"success": True}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def set_default_bank_account(bank_account_id, erp_party):
@@ -515,7 +515,7 @@ def _elect_new_default(erp_party, removed_name, currency):
 	return new_default
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def delete_bank_account(bank_account_id, erp_party):
@@ -627,7 +627,7 @@ def is_jamaican_bank(bank_name):
 	return any(marker in label for marker in JAMAICAN_BANK_MARKERS)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_admin()
 @handle_api_errors
 def backfill_bank_account_currency(dry_run=1):

@@ -4,7 +4,7 @@ from frappe.model.document import Document
 from admin_panel.api.auth import audit_log, require_financial
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_financial()
 def submit_cashout(name):
 	frappe.get_doc("Cashout", name).submit()
@@ -94,7 +94,7 @@ class Cashout(Document):
 		je.insert()
 		self.db_set("journal_entry", je.name, update_modified=False)
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	@require_financial()
 	def create_payment_journal_entry(self, reference_no=None, reference_date=None):
 		if self.payment_journal_entry:

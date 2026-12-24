@@ -202,6 +202,6 @@ def test_hooks_are_registered():
 	hooks = {}
 	exec((APP / "hooks.py").read_text(), hooks)
 	assert hooks["on_login"] == "admin_panel.api.two_factor.require_code"
-	assert hooks["override_whitelisted_methods"] == {
-		"frappe.core.doctype.user.user.update_password": "admin_panel.api.two_factor.update_password"
-	}
+	assert hooks["override_whitelisted_methods"]["frappe.core.doctype.user.user.update_password"] == (
+		"admin_panel.api.two_factor.update_password"
+	)

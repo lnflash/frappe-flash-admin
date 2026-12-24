@@ -146,6 +146,10 @@ doc_events = {
 		# The customer-removal marker never outlives a re-enable (see the handler).
 		"validate": "admin_panel.api.banking.clear_removal_marker_when_enabled",
 	},
+	"Personal Data Deletion Request": {
+		# Its emails repeat the address as typed, so it must be only an address.
+		"validate": "admin_panel.api.email_safety.require_bare_address",
+	},
 }
 
 # Scheduled Tasks
@@ -206,11 +210,16 @@ scheduler_events = {
 # Two-factor login: no session without a code, whichever way someone signs in.
 on_login = "admin_panel.api.two_factor.require_code"
 override_whitelisted_methods = {
+	"frappe.www.contact.send_message": "admin_panel.api.email_safety.send_contact_message",
 	"frappe.core.doctype.user.user.update_password": "admin_panel.api.two_factor.update_password",
 }
 
 # SendGrid must not rewrite links in ERP emails, password reset links above all.
 make_email_body_message = "admin_panel.api.email_tracking.turn_off_tracking"
+
+# Emails are styled with the ERP's own stylesheets only.
+before_request = ["admin_panel.api.email_safety.install"]
+before_job = ["admin_panel.api.email_safety.install"]
 #
 # override_whitelisted_methods = {
 # 	"frappe.desk.doctype.event.event.get_events": "admin_panel.event.get_events"

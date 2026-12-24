@@ -96,22 +96,20 @@ def test_get_user_alerts_carries_the_admin_stack():
 
 
 def test_get_alert_types_carries_the_admin_stack():
-	# The Page doc below carries no roles, so /app/alert-users opens for every
-	# logged-in user; each endpoint it calls is its own trust boundary. This one
-	# makes the panel mint an admin JWT and run a Flash admin query.
+	# Each endpoint the page calls is its own trust boundary, because it can be
+	# called without the page. This one makes the panel mint an admin JWT and run a Flash admin query.
 	normalized = " ".join(read_text(API_PY).split())
 
 	assert "@frappe.whitelist() @require_admin() @handle_api_errors def get_alert_types():" in normalized
 
 
-def test_the_page_doc_grants_no_roles_of_its_own():
-	# Pins the premise the gates above rest on: Frappe's Page.is_permitted()
-	# short-circuits to True when "roles" is empty, so page-level access is not a
-	# second line of defence for any of these endpoints. If this list ever gains
-	# roles, that is a deliberate change — not a licence to drop a decorator.
+def test_the_page_opens_only_for_admin_roles():
+	# With an empty list Frappe's Page.is_permitted() lets everyone in, visitors
+	# included. The page's roles are a second line of defence, not a licence to
+	# drop a decorator above: the endpoints can be called without the page.
 	page_doc = json.loads(PAGE_JSON.read_text())
 
-	assert page_doc["roles"] == []
+	assert [row["role"] for row in page_doc["roles"]] == ["System Manager", "Accounts Manager", "Flash Admin"]
 
 
 # --- GraphQL client ---

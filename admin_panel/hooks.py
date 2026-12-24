@@ -141,6 +141,13 @@ app_include_js = "/assets/admin_panel/js/back_to_dashboard.js"
 # 	}
 # }
 
+# The sign-up box in the website's footer; the newsletter isn't used.
+website_context = {"hide_footer_signup": 1}
+
+override_doctype_class = {
+	"Personal Data Download Request": "admin_panel.api.data_requests.DataDownloadRequest",
+}
+
 doc_events = {
 	"Account Upgrade Request": {
 		# The form links to the ID document, so it must be a file path.
@@ -215,6 +222,9 @@ scheduler_events = {
 on_login = "admin_panel.api.two_factor.require_code"
 override_whitelisted_methods = {
 	"frappe.www.contact.send_message": "admin_panel.api.email_safety.send_contact_message",
+	"erpnext.templates.utils.send_message": "admin_panel.api.email_safety.send_contact_message",
+	"frappe.email.doctype.newsletter.newsletter.subscribe": "admin_panel.api.email_safety.subscribe",
+	"frappe.email.doctype.newsletter.newsletter.confirm_subscription": "admin_panel.api.email_safety.confirm_subscription",
 	"frappe.core.doctype.user.user.update_password": "admin_panel.api.two_factor.update_password",
 }
 

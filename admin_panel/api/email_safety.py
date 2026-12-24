@@ -98,9 +98,21 @@ def require_bare_address(doc, method=None):
 		frappe.throw(_("Please enter a valid email address."), frappe.InvalidEmailAddressError)
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True, methods=["POST"])
 def send_contact_message(sender: str, message: str, subject: str = "Website Query"):
 	"""Replaces the contact form's method, which escapes the message but not the subject."""
 	from frappe.www.contact import send_message
 
 	return send_message(sender=sender, message=message, subject=escape_html(subject))
+
+
+@frappe.whitelist(methods=["POST"])
+def subscribe(email: str, email_group: str | None = None):
+	"""Replaces the newsletter sign-up, which emails any address a visitor types."""
+	frappe.throw(_("Newsletter sign-up is closed."), frappe.PermissionError)
+
+
+@frappe.whitelist(methods=["POST"])
+def confirm_subscription(email: str | None = None, email_group: str | None = None):
+	"""Replaces the link in newsletter confirmation emails, which never expires."""
+	frappe.throw(_("Newsletter sign-up is closed."), frappe.PermissionError)

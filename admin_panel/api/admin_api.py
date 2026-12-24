@@ -109,10 +109,8 @@ def get_user_alerts(limit=10):
 def get_alert_types():
 	"""Fetch available notification topics from Flash API.
 
-	Admin-gated for the same reason as its siblings on this page: the Page doc
-	carries ``"roles": []`` (alert_users.json), which in Frappe means
-	``Page.is_permitted()`` short-circuits to True, so /app/alert-users opens for
-	every logged-in user. Left open, an Employee or Website Manager login could
+	Admin-gated like its siblings on this page: the page's own roles don't cover
+	its endpoints, which any logged-in user can call directly. Left open, an Employee or Website Manager login could
 	make the panel mint an admin JWT and run Flash's ``notificationTopics``
 	admin query on their behalf, unthrottled.
 	"""

@@ -100,21 +100,33 @@ def sync_pages():
 			"title": "Alert Users",
 			"module": "Admin Panel",
 			"standard": "Yes",
-			"roles": [],
+			"roles": [
+				{"role": "System Manager"},
+				{"role": "Accounts Manager"},
+				{"role": "Flash Admin"},
+			],
 		},
 		{
 			"name": "account-management",
 			"title": "Account Management",
 			"module": "Admin Panel",
 			"standard": "Yes",
-			"roles": [],
+			"roles": [
+				{"role": "System Manager"},
+				{"role": "Accounts Manager"},
+				{"role": "Flash Admin"},
+			],
 		},
 		{
 			"name": "account-hub",
 			"title": "Account Hub",
 			"module": "Admin Panel",
 			"standard": "Yes",
-			"roles": [],
+			"roles": [
+				{"role": "System Manager"},
+				{"role": "Accounts Manager"},
+				{"role": "Flash Admin"},
+			],
 		},
 		{
 			"name": "admin-dashboard",
@@ -139,35 +151,55 @@ def sync_pages():
 			"title": "Transfer Requests",
 			"module": "Admin Panel",
 			"standard": "Yes",
-			"roles": [],
+			"roles": [
+				{"role": "System Manager"},
+				{"role": "Accounts Manager"},
+				{"role": "Flash Admin"},
+			],
 		},
 		{
 			"name": "system-accounts",
 			"title": "System Accounts",
 			"module": "Admin Panel",
 			"standard": "Yes",
-			"roles": [],
+			"roles": [
+				{"role": "System Manager"},
+				{"role": "Accounts Manager"},
+				{"role": "Flash Admin"},
+			],
 		},
 		{
 			"name": "wallet-census",
 			"title": "Wallet Census",
 			"module": "Admin Panel",
 			"standard": "Yes",
-			"roles": [],
+			"roles": [
+				{"role": "System Manager"},
+				{"role": "Accounts Manager"},
+				{"role": "Flash Admin"},
+			],
 		},
 		{
 			"name": "referral-rewards",
 			"title": "Referral Rewards",
 			"module": "Admin Panel",
 			"standard": "Yes",
-			"roles": [],
+			"roles": [
+				{"role": "System Manager"},
+				{"role": "Accounts Manager"},
+				{"role": "Flash Admin"},
+			],
 		},
 		{
 			"name": "bridge-kyc",
 			"title": "Bridge KYC",
 			"module": "Admin Panel",
 			"standard": "Yes",
-			"roles": [],
+			"roles": [
+				{"role": "System Manager"},
+				{"role": "Accounts Manager"},
+				{"role": "Flash Admin"},
+			],
 		},
 	]
 

@@ -177,7 +177,11 @@ ROLE_GATE_DECORATORS = ("require_roles", "require_admin", "require_financial")
 # nothing for the caller, and gives a two-factor user less than frappe does.
 # email_safety.send_contact_message stands in for the public contact form's
 # method: it escapes the subject and hands over to frappe's rate-limited one.
+# email_safety.subscribe and confirm_subscription stand in for frappe's newsletter
+# sign-up and only refuse.
 OPEN_ENDPOINTS = {
+	("admin_panel/api/email_safety.py", "subscribe"),
+	("admin_panel/api/email_safety.py", "confirm_subscription"),
 	("admin_panel/api/two_factor.py", "update_password"),
 	("admin_panel/api/email_safety.py", "send_contact_message"),
 }

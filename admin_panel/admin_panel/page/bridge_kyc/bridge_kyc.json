@@ -7,8 +7,19 @@
  "name": "bridge-kyc",
  "owner": "Administrator",
  "page_name": "bridge-kyc",
- "roles": [],
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Accounts Manager"
+  },
+  {
+   "role": "Flash Admin"
+  }
+ ],
  "standard": "Yes",
  "system_page": 0,
- "title": "Bridge KYC"
+ "title": "Bridge KYC",
+ "modified": "2026-12-24 21:50:00.000000"
 }

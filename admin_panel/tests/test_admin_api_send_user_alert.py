@@ -718,9 +718,8 @@ def test_send_user_alert_is_refused_without_an_admin_role(monkeypatch, api_env):
 
 
 def test_get_alert_types_is_refused_without_an_admin_role(monkeypatch, api_env):
-	# The Page doc carries "roles": [], and Frappe's Page.is_permitted() returns
-	# True when the list is empty — so /app/alert-users opens for every logged-in
-	# user. Ungated, this endpoint let an Employee or Website Manager login make
+	# The page's own roles don't cover its endpoints, which any logged-in user can
+	# call directly. Ungated, this endpoint let an Employee or Website Manager login make
 	# the panel mint an admin JWT and run Flash's notificationTopics admin query
 	# on their behalf.
 	fetched = install_topics_client(monkeypatch)

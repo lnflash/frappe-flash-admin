@@ -35,8 +35,7 @@ def test_every_method_that_is_not_a_read_is_post_only():
 		for name, decorator in whitelisted()
 		if "methods=['POST']" not in decorator and not name.startswith("get_") and name not in READS
 	}
-	# Replaces Frappe's contact form method and keeps its signature.
-	assert open_to_get == {"send_contact_message"}
+	assert open_to_get == set()
 
 
 def test_viewing_an_id_document_is_post_only():

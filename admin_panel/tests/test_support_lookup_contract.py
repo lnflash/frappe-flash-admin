@@ -175,7 +175,12 @@ ROLE_GATE_DECORATORS = ("require_roles", "require_admin", "require_financial")
 # Endpoints that are open on purpose. two_factor.update_password stands in for
 # frappe's own guest endpoint of that name: it takes the same reset key, reads
 # nothing for the caller, and gives a two-factor user less than frappe does.
-OPEN_ENDPOINTS = {("admin_panel/api/two_factor.py", "update_password")}
+# email_safety.send_contact_message stands in for the public contact form's
+# method: it escapes the subject and hands over to frappe's rate-limited one.
+OPEN_ENDPOINTS = {
+	("admin_panel/api/two_factor.py", "update_password"),
+	("admin_panel/api/email_safety.py", "send_contact_message"),
+}
 
 WHITELISTED_DEF_RE = re.compile(
 	r"@frappe\.whitelist\([^)]*\)[ \t]*\n((?:[ \t]*@[^\n]*\n)*)[ \t]*def[ \t]+(\w+)"

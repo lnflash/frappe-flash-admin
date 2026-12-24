@@ -52,7 +52,8 @@ jobs:
         # FROM frappe/erpnext:v15, whose frappe pyproject (version-15 branch)
         # requires phonenumbers~=9.0.23, so CI uses frappe's own spec. Keep
         # the two in step if the base image moves.
-        run: pip install pytest requests "phonenumbers~=9.0.23"
+        # premailer: the email safety tests run the real one, at the image's version.
+        run: pip install pytest requests "phonenumbers~=9.0.23" "premailer==3.10.0"
 
       - name: Run the test suite
         run: python -m pytest admin_panel/tests -q

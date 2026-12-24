@@ -1022,7 +1022,9 @@ class AccountHub {
 		const levelBadge = getHeadlineBadge(account);
 
 		const item = $(`
-            <div class="ah-result-item" data-uuid="${account.uuid}">
+            <div class="ah-result-item" data-uuid="${frappe.utils.escape_html(
+				account.uuid || ""
+			)}">
                 <div class="ah-result-avatar">${initial}${statusDotHtml(account.status)}</div>
                 <div class="ah-result-info">
                     <div class="ah-result-name">${frappe.utils.escape_html(
@@ -1142,8 +1144,8 @@ class AccountHub {
 			phone
 				? `<a href="tel:${frappe.utils.escape_html(
 						phone
-				  )}" style="color:var(--color-primary);text-decoration:none;">${formatPhone(
-						phone
+				  )}" style="color:var(--color-primary);text-decoration:none;">${frappe.utils.escape_html(
+						formatPhone(phone)
 				  )}</a>`
 				: "-"
 		);

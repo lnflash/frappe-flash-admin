@@ -637,7 +637,7 @@ class FlashAccountManager {
 		d.fields_dict.preview.$wrapper.html(`
                 <div style="text-align:center;">
                     <img
-                        src="${fileUrl}"
+                        src="${frappe.utils.escape_html(fileUrl)}"
                         style="
                             max-width: 100%;
                             max-height: 70vh;
@@ -738,15 +738,19 @@ class FlashAccountManager {
 		const actionsHtml =
 			showActions && isPending
 				? `<td style="text-align:center;">
-                <button class="modern-icon-btn modern-icon-btn-success btn-quick-approve" data-request-id="${req.name}" title="Approve"><i class="fa fa-check"></i></button>
-                <button class="modern-icon-btn modern-icon-btn-danger btn-quick-reject" data-request-id="${req.name}" title="Reject"><i class="fa fa-times"></i></button>
+                <button class="modern-icon-btn modern-icon-btn-success btn-quick-approve" data-request-id="${frappe.utils.escape_html(
+					req.name
+				)}" title="Approve"><i class="fa fa-check"></i></button>
+                <button class="modern-icon-btn modern-icon-btn-danger btn-quick-reject" data-request-id="${frappe.utils.escape_html(
+					req.name
+				)}" title="Reject"><i class="fa fa-times"></i></button>
                </td>`
 				: `<td style="text-align:center;"><span>-</span></td>`;
 
 		const row = $(`
-            <tr class="request-row" data-request-id="${req.name}">
-                <td><strong>${req.username || "-"}</strong></td>
-                <td>${this.formatPhone(req.phone_number)}</td>
+            <tr class="request-row" data-request-id="${frappe.utils.escape_html(req.name)}">
+                <td><strong>${frappe.utils.escape_html(req.username || "-")}</strong></td>
+                <td>${frappe.utils.escape_html(this.formatPhone(req.phone_number))}</td>
                 <td><span class="modern-badge ${levelBadge}">${getAccountLevelLabel(
 			req.requested_level
 		)}</span></td>
@@ -1045,7 +1049,9 @@ class FlashAccountManager {
 		if (!req) return;
 		const levelLabel = getAccountLevelLabel(req.requested_level);
 		frappe.confirm(
-			`Are you sure you want to approve the upgrade request for ${req.username}? This will update the account level to ${levelLabel}.`,
+			`Are you sure you want to approve the upgrade request for ${frappe.utils.escape_html(
+				req.username || "-"
+			)}? This will update the account level to ${levelLabel}.`,
 			() =>
 				frappe.call({
 					method: "admin_panel.api.admin_api.approve_upgrade_request",

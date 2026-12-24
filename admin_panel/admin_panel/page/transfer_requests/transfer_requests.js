@@ -1350,7 +1350,7 @@ class TransferRequestsManager {
 			.html(
 				`<span class="modern-badge ${getCashoutStatusBadgeClass(
 					req.display_status || req.status
-				)}">${req.display_status || req.status || "-"}</span>`
+				)}">${this.escapeHtml(req.display_status || req.status)}</span>`
 			);
 		panel.find(".detail-request-id").text(req.name || "-");
 		panel.find(".detail-submitted").text(this.formatDateTime(req.creation));
@@ -2002,6 +2002,6 @@ class TransferRequestsManager {
 
 	escapeHtml(value) {
 		if (value === null || value === undefined || value === "") return "-";
-		return $("<div>").text(String(value)).html();
+		return frappe.utils.escape_html(String(value));
 	}
 }

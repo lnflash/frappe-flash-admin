@@ -142,6 +142,10 @@ app_include_js = "/assets/admin_panel/js/back_to_dashboard.js"
 # }
 
 doc_events = {
+	"Account Upgrade Request": {
+		# The form links to the ID document, so it must be a file path.
+		"validate": "admin_panel.api.document_keys.require_file_path",
+	},
 	"Bank Account": {
 		# The customer-removal marker never outlives a re-enable (see the handler).
 		"validate": "admin_panel.api.banking.clear_removal_marker_when_enabled",

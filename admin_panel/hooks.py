@@ -149,6 +149,10 @@ override_doctype_class = {
 }
 
 doc_events = {
+	"Activity Log": {
+		# Lists show the sign-in name as stored, so it must be plain text.
+		"validate": "admin_panel.api.sign_in_log.plain_names",
+	},
 	"Account Upgrade Request": {
 		# The form links to the ID document, so it must be a file path.
 		"validate": "admin_panel.api.document_keys.require_file_path",

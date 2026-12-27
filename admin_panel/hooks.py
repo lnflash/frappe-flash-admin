@@ -27,7 +27,11 @@ app_license = "mit"
 # include js, css files in header of desk.html
 # app_include_css = "/assets/admin_panel/css/admin_panel.css"
 # Desk-wide: the Back-to-Dashboard button on every dashboard destination.
-app_include_js = "/assets/admin_panel/js/back_to_dashboard.js"
+# Lists and reports show stored text as text, not as HTML.
+app_include_js = [
+	"/assets/admin_panel/js/back_to_dashboard.js",
+	"/assets/admin_panel/js/plain_text_cells.js",
+]
 
 # include js, css files in header of web template
 # web_include_css = "/assets/admin_panel/css/admin_panel.css"
@@ -229,6 +233,7 @@ override_whitelisted_methods = {
 	"erpnext.templates.utils.send_message": "admin_panel.api.email_safety.send_contact_message",
 	"frappe.email.doctype.newsletter.newsletter.subscribe": "admin_panel.api.email_safety.subscribe",
 	"frappe.email.doctype.newsletter.newsletter.confirm_subscription": "admin_panel.api.email_safety.confirm_subscription",
+	"frappe.templates.includes.comments.comments.add_comment": "admin_panel.api.visitor_answers.add_comment",
 	"frappe.core.doctype.user.user.update_password": "admin_panel.api.two_factor.update_password",
 }
 
@@ -236,7 +241,11 @@ override_whitelisted_methods = {
 make_email_body_message = "admin_panel.api.email_tracking.turn_off_tracking"
 
 # Emails are styled with the ERP's own stylesheets only.
-before_request = ["admin_panel.api.email_safety.install"]
+before_request = [
+	"admin_panel.api.email_safety.install",
+	"admin_panel.api.visitor_answers.install",
+]
+auth_hooks = ["admin_panel.api.visitor_answers.refuse_unreadable_records"]
 before_job = ["admin_panel.api.email_safety.install"]
 #
 # override_whitelisted_methods = {

@@ -489,7 +489,7 @@ def test_back_button_covers_every_dashboard_destination():
 
 
 def test_back_button_script_is_included_desk_wide_and_skips_the_dashboard():
-	assert 'app_include_js = "/assets/admin_panel/js/back_to_dashboard.js"' in HOOKS_PY
+	assert '"/assets/admin_panel/js/back_to_dashboard.js"' in HOOKS_PY
 	# No button to itself: the dashboard's own route must not be a target.
 	assert '"admin-dashboard"' not in re.search(r"const PAGES = \[.*?\];", BACK_JS, re.DOTALL).group(0)
 	# Navigation must go through the router, not a page reload.

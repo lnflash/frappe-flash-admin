@@ -181,6 +181,7 @@ ROLE_GATE_DECORATORS = ("require_roles", "require_admin", "require_financial")
 # sign-up and only refuse.
 OPEN_ENDPOINTS = {
 	("admin_panel/api/email_safety.py", "subscribe"),
+	("admin_panel/api/visitor_answers.py", "add_comment"),
 	("admin_panel/api/email_safety.py", "confirm_subscription"),
 	("admin_panel/api/two_factor.py", "update_password"),
 	("admin_panel/api/email_safety.py", "send_contact_message"),

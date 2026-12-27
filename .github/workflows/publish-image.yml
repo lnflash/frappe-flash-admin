@@ -45,10 +45,6 @@ jobs:
         with:
           context: .
           platforms: linux/${{ matrix.arch }}
-          # The Dockerfile installs the app FROM GIT at this ref (bench
-          # get-app --branch), so the image content is the tagged commit,
-          # not the checkout.
-          build-args: BRANCH=${{ github.ref_name }}
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,push=true
           no-cache: true
 

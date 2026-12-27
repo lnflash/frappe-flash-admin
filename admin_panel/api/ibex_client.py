@@ -45,12 +45,12 @@ _ENVIRONMENTS = {
 # Bulk-endpoint page size. Valid range is [10, 100]; 100 minimizes round-trips.
 PAGE_LIMIT = 100
 
-# Courtesy throttle between bulk reads. The read path is not rate-limited nearly
-# as tightly as account creation, but we stay polite (~1 req/s).
-REQUEST_INTERVAL_SECONDS = 1.0
-
-# One-shot backoff before retrying a request that hit a 429.
-RATE_LIMIT_BACKOFF_SECONDS = 2.0
+# IBEX blocks bulk requests, and payments use the same credentials. These match
+# the backend's own limits: 2 s between bulk reads, and after a 429 a minute's
+# wait, five attempts at most.
+REQUEST_INTERVAL_SECONDS = 2.0
+RATE_LIMIT_BACKOFF_SECONDS = 60.0
+MAX_ATTEMPTS = 5
 
 # Hard cap on bulk-list pagination — defensive against a misbehaving API
 # paging forever (10k pages * 100/page = 1M accounts, far above org size).
@@ -130,25 +130,38 @@ class IbexClient:
 			return self._fetch_token()
 		return self._token
 
+	def _send(self, method: str, url: str, **kwargs) -> requests.Response:
+		"""One request: a fresh token after a 401, a wait after a 429.
+
+		Only background jobs wait. A page would hang for a minute, so there the
+		429 goes back to the caller.
+		"""
+		refreshed = False
+		attempt = 1
+		while True:
+			headers = {"Authorization": self._get_token()}
+			resp = self._session.request(method, url, headers=headers, timeout=30, **kwargs)
+			if resp.status_code == 401 and not refreshed:
+				refreshed = True
+				self._fetch_token()
+				continue
+			if (
+				resp.status_code == 429
+				and attempt < MAX_ATTEMPTS
+				and not getattr(frappe.local, "request", None)
+			):
+				attempt += 1
+				time.sleep(RATE_LIMIT_BACKOFF_SECONDS)
+				continue
+			return resp
+
 	def _get(self, path: str, params: dict, allow_not_found: bool = False) -> requests.Response:
 		"""GET with a raw-token Authorization header.
 
-		Refetches + retries once on 401 (expired token) and backs off once on
-		429 (rate limit). When allow_not_found is set, a 404 is returned to the
-		caller instead of raising (drained IBEX accounts can 404 on reads).
+		When allow_not_found is set, a 404 is returned to the caller instead of
+		raising (drained IBEX accounts can 404 on reads).
 		"""
-		url = f"{self.hub_url}{path}"
-		resp = self._session.get(url, params=params, headers={"Authorization": self._get_token()}, timeout=30)
-		if resp.status_code == 401:
-			self._fetch_token()
-			resp = self._session.get(
-				url, params=params, headers={"Authorization": self._get_token()}, timeout=30
-			)
-		if resp.status_code == 429:
-			time.sleep(RATE_LIMIT_BACKOFF_SECONDS)
-			resp = self._session.get(
-				url, params=params, headers={"Authorization": self._get_token()}, timeout=30
-			)
+		resp = self._send("GET", f"{self.hub_url}{path}", params=params)
 		if allow_not_found and resp.status_code == 404:
 			return resp
 		if not resp.ok:
@@ -175,16 +188,7 @@ class IbexClient:
 		    system wallet.
 		Never add a NEW write here without matching one of these two tiers.
 		"""
-		url = f"{self.hub_url}{path}"
-		headers = {"Authorization": self._get_token()}
-		resp = self._session.post(url, json=body, headers=headers, timeout=30)
-		if resp.status_code == 401:
-			self._fetch_token()
-			headers = {"Authorization": self._get_token()}
-			resp = self._session.post(url, json=body, headers=headers, timeout=30)
-		if resp.status_code == 429:
-			time.sleep(RATE_LIMIT_BACKOFF_SECONDS)
-			resp = self._session.post(url, json=body, headers=headers, timeout=30)
+		resp = self._send("POST", f"{self.hub_url}{path}", json=body)
 		if not resp.ok:
 			raise IbexError(f"IBEX POST {path} failed: {resp.status_code} {resp.text[:200]}")
 		return resp

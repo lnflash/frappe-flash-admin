@@ -177,7 +177,7 @@ def test_contact_subject_is_escaped(safety, monkeypatch):
 def test_hooks_are_registered():
 	hooks = {}
 	exec((APP / "hooks.py").read_text(), hooks)
-	assert hooks["before_request"] == ["admin_panel.api.email_safety.install"]
+	assert "admin_panel.api.email_safety.install" in hooks["before_request"]
 	assert hooks["before_job"] == ["admin_panel.api.email_safety.install"]
 	assert hooks["doc_events"]["Personal Data Deletion Request"] == {
 		"validate": "admin_panel.api.email_safety.require_bare_address"

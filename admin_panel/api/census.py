@@ -33,9 +33,9 @@ __all__ = [
 	"start_census",
 ]
 
-# A Running snapshot older than this is a dead run (beyond the 30-min job
+# A Running snapshot older than this is a dead run (beyond the two-hour job
 # timeout) — mark it Failed instead of blocking new scans forever.
-STALE_RUN_SECONDS = 2700
+STALE_RUN_SECONDS = 8100
 
 # How many snapshots to retain; older ones are purged after a successful run
 # (rows_json holds the full per-account table, so rows are large).
@@ -67,7 +67,7 @@ def start_census():
 	frappe.enqueue(
 		"admin_panel.api.census.run_census_job",
 		queue="long",
-		timeout=1800,
+		timeout=7200,
 		snapshot_name=snapshot.name,
 	)
 	return {"snapshot": snapshot.name, "status": "Running"}

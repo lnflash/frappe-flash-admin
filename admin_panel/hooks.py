@@ -31,6 +31,7 @@ app_license = "mit"
 app_include_js = [
 	"/assets/admin_panel/js/back_to_dashboard.js",
 	"/assets/admin_panel/js/plain_text_cells.js",
+	"/assets/admin_panel/js/read_only.js",
 ]
 
 # include js, css files in header of web template

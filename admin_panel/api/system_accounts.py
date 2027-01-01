@@ -18,7 +18,7 @@ import math
 import frappe
 import requests
 
-from .auth import audit_log, require_financial, require_roles
+from .auth import audit_log, require_financial, require_financial_read, require_roles
 from .common import handle_api_errors
 from .ibex_client import IbexClient
 from .ibex_status import invoice_settled
@@ -195,7 +195,7 @@ def _outstanding_payables():
 
 
 @frappe.whitelist()
-@require_financial()
+@require_financial_read()
 @handle_api_errors
 def get_system_accounts():
 	"""Live treasury snapshot: every system/watchlist wallet with its IBEX
@@ -240,7 +240,7 @@ def get_system_accounts():
 
 
 @frappe.whitelist()
-@require_financial()
+@require_financial_read()
 @handle_api_errors
 def get_system_account_activity(wallet_id, page=0, limit=20):
 	"""Recent IBEX transactions for ONE system/watchlist wallet.
@@ -384,7 +384,7 @@ def create_funding_invoice(wallet_id, amount_usd, memo=None):
 
 
 @frappe.whitelist()
-@require_financial()
+@require_financial_read()
 @handle_api_errors
 def get_funding_invoice_status(invoice_hash):
 	"""Settlement status of ONE funding invoice, by its payment hash, read from
@@ -414,7 +414,7 @@ def get_funding_invoice_status(invoice_hash):
 
 
 @frappe.whitelist()
-@require_financial()
+@require_financial_read()
 @handle_api_errors
 def get_system_wallet_balance(wallet_id):
 	"""Live balance for ONE system wallet. Membership is re-derived server-side

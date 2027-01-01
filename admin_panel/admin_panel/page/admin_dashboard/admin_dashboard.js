@@ -5,18 +5,19 @@ frappe.pages["admin-dashboard"].on_page_load = function (wrapper) {
 		single_column: true,
 	});
 
-	// Mirrors admin_panel.api.auth.ADMIN_ROLES — the gate on every endpoint
+	// Mirrors admin_panel.api.auth.READ_ROLES — the gate on every endpoint
 	// this page calls. Gating on "Accounts Manager" alone locked Flash Admins
 	// out of a page whose data those same APIs were already serving them, and
 	// this page is now the desk landing page, so the mismatch was the first
-	// thing a Flash Admin would hit on login.
-	const ADMIN_ROLES = ["System Manager", "Accounts Manager", "Flash Admin"];
-	if (!ADMIN_ROLES.some((role) => frappe.user_roles.includes(role))) {
+	// thing a Flash Admin would hit on login. Flash Read Only is included so
+	// an audit user lands here too.
+	const VIEW_ROLES = ["System Manager", "Accounts Manager", "Flash Admin", "Flash Read Only"];
+	if (!VIEW_ROLES.some((role) => frappe.user_roles.includes(role))) {
 		page.main.html(`
             <div class="text-center mt-5">
                 <div class="alert alert-warning">
                     <h4>Access Denied</h4>
-                    <p>You do not have permission to access this page. Please contact your administrator to get one of these roles: ${ADMIN_ROLES.join(
+                    <p>You do not have permission to access this page. Please contact your administrator to get one of these roles: ${VIEW_ROLES.join(
 						", "
 					)}.</p>
                 </div>
@@ -303,6 +304,9 @@ class OpsDashboard {
 	   here would otherwise never register a single visit. Fire-and-forget:
 	   navigation must not wait on, or be blocked by, bookkeeping. */
 	record_visit(route) {
+		if (frappe.flash_is_read_only_only && frappe.flash_is_read_only_only()) {
+			return;
+		}
 		frappe.call({
 			method: "admin_panel.api.nav.record_visit",
 			args: { route: route },

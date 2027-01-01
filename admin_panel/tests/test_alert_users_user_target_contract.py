@@ -64,11 +64,15 @@ def test_doctype_existing_fields_are_untouched():
 def test_doctype_read_stays_system_manager_only():
 	# get_user_alerts reads with frappe.get_all (ignore_permissions), so this
 	# is the gate for Desk / API list views only — the endpoint carries its own
-	# @require_admin(). Widening this role would expose DIRECT rows, which name
-	# the customer support messaged privately.
+	# read gate. Flash Read Only may list the same rows the page already shows;
+	# it still cannot write. Other desk roles stay out so DIRECT rows, which
+	# name the customer support messaged privately, are not broadly visible.
 	doctype = load_doctype()
+	perms = {p["role"]: p for p in doctype["permissions"]}
 
-	assert [p["role"] for p in doctype["permissions"]] == ["System Manager"]
+	assert set(perms) == {"System Manager", "Flash Read Only"}
+	assert perms["Flash Read Only"].get("read") == 1
+	assert not perms["Flash Read Only"].get("write")
 
 
 # --- endpoint decorator stacks ---
@@ -90,8 +94,7 @@ def test_get_user_alerts_carries_the_admin_stack():
 	normalized = " ".join(read_text(API_PY).split())
 
 	assert (
-		"@frappe.whitelist() @require_admin() @handle_api_errors "
-		"def get_user_alerts(limit=10):" in normalized
+		"@frappe.whitelist() @require_read() @handle_api_errors def get_user_alerts(limit=10):" in normalized
 	)
 
 
@@ -100,7 +103,7 @@ def test_get_alert_types_carries_the_admin_stack():
 	# called without the page. This one makes the panel mint an admin JWT and run a Flash admin query.
 	normalized = " ".join(read_text(API_PY).split())
 
-	assert "@frappe.whitelist() @require_admin() @handle_api_errors def get_alert_types():" in normalized
+	assert "@frappe.whitelist() @require_read() @handle_api_errors def get_alert_types():" in normalized
 
 
 def test_the_page_opens_only_for_admin_roles():
@@ -109,7 +112,12 @@ def test_the_page_opens_only_for_admin_roles():
 	# drop a decorator above: the endpoints can be called without the page.
 	page_doc = json.loads(PAGE_JSON.read_text())
 
-	assert [row["role"] for row in page_doc["roles"]] == ["System Manager", "Accounts Manager", "Flash Admin"]
+	assert [row["role"] for row in page_doc["roles"]] == [
+		"System Manager",
+		"Accounts Manager",
+		"Flash Admin",
+		"Flash Read Only",
+	]
 
 
 # --- GraphQL client ---

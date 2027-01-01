@@ -31,8 +31,8 @@ def ensure_roles():
 	"""
 	# (role_name, desk_access) — "Support Lookup" gates the nostr-dm-bridge's
 	# support contact relay (api.support_lookup); its service user never needs
-	# the desk.
-	for role_name, desk_access in (("Flash Admin", 1), ("Support Lookup", 0)):
+	# the desk. "Flash Read Only" is the audit/assistant desk role.
+	for role_name, desk_access in (("Flash Admin", 1), ("Flash Read Only", 1), ("Support Lookup", 0)):
 		if not frappe.db.exists("Role", role_name):
 			role = frappe.new_doc("Role")
 			role.role_name = role_name
@@ -93,7 +93,11 @@ def sync_pages():
 			"title": "USDT Send Support",
 			"module": "Admin Panel",
 			"standard": "Yes",
-			"roles": [{"role": "System Manager"}, {"role": "Accounts Manager"}],
+			"roles": [
+				{"role": "System Manager"},
+				{"role": "Accounts Manager"},
+				{"role": "Flash Read Only"},
+			],
 		},
 		{
 			"name": "alert-users",
@@ -104,6 +108,7 @@ def sync_pages():
 				{"role": "System Manager"},
 				{"role": "Accounts Manager"},
 				{"role": "Flash Admin"},
+				{"role": "Flash Read Only"},
 			],
 		},
 		{
@@ -115,6 +120,7 @@ def sync_pages():
 				{"role": "System Manager"},
 				{"role": "Accounts Manager"},
 				{"role": "Flash Admin"},
+				{"role": "Flash Read Only"},
 			],
 		},
 		{
@@ -126,6 +132,7 @@ def sync_pages():
 				{"role": "System Manager"},
 				{"role": "Accounts Manager"},
 				{"role": "Flash Admin"},
+				{"role": "Flash Read Only"},
 			],
 		},
 		{
@@ -144,6 +151,7 @@ def sync_pages():
 				{"role": "System Manager"},
 				{"role": "Accounts Manager"},
 				{"role": "Flash Admin"},
+				{"role": "Flash Read Only"},
 			],
 		},
 		{
@@ -155,6 +163,7 @@ def sync_pages():
 				{"role": "System Manager"},
 				{"role": "Accounts Manager"},
 				{"role": "Flash Admin"},
+				{"role": "Flash Read Only"},
 			],
 		},
 		{
@@ -166,6 +175,7 @@ def sync_pages():
 				{"role": "System Manager"},
 				{"role": "Accounts Manager"},
 				{"role": "Flash Admin"},
+				{"role": "Flash Read Only"},
 			],
 		},
 		{
@@ -177,6 +187,7 @@ def sync_pages():
 				{"role": "System Manager"},
 				{"role": "Accounts Manager"},
 				{"role": "Flash Admin"},
+				{"role": "Flash Read Only"},
 			],
 		},
 		{
@@ -188,6 +199,7 @@ def sync_pages():
 				{"role": "System Manager"},
 				{"role": "Accounts Manager"},
 				{"role": "Flash Admin"},
+				{"role": "Flash Read Only"},
 			],
 		},
 		{
@@ -199,6 +211,7 @@ def sync_pages():
 				{"role": "System Manager"},
 				{"role": "Accounts Manager"},
 				{"role": "Flash Admin"},
+				{"role": "Flash Read Only"},
 			],
 		},
 	]

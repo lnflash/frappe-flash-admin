@@ -61,6 +61,17 @@ def test_nonfinancial_roles_never_reach_graphql(desk, role):
 	client.assert_not_called()
 
 
+def test_flash_read_only_can_check_but_cannot_verify(desk):
+	support, frappe, client = desk
+	frappe.get_roles.return_value = ["Flash Read Only"]
+	support.checking()
+	client.assert_called_once_with()
+	client.reset_mock()
+	with pytest.raises(PermissionError):
+		support.verify("receipt")
+	client.assert_not_called()
+
+
 @pytest.mark.parametrize("role", ["Accounts Manager", "System Manager"])
 def test_financial_staff_use_session_context_and_only_live_receipts(desk, role):
 	support, frappe, client = desk
@@ -103,7 +114,13 @@ def test_invalid_envelopes_never_reach_the_upstream(desk, delivery):
 
 
 @pytest.mark.parametrize(
-	("role", "visible"), [("Flash Admin", False), ("Accounts Manager", True), ("System Manager", True)]
+	("role", "visible"),
+	[
+		("Flash Admin", False),
+		("Accounts Manager", True),
+		("System Manager", True),
+		("Flash Read Only", True),
+	],
 )
 def test_dashboard_tile_uses_the_same_financial_roles(desk, monkeypatch, role, visible):
 	_, frappe, _ = desk
@@ -118,6 +135,6 @@ def test_dashboard_tile_uses_the_same_financial_roles(desk, monkeypatch, role, v
 def test_page_and_workspace_use_the_financial_route():
 	page = json.loads((APP / "admin_panel/page/usdt_send_support/usdt_send_support.json").read_text())
 	assert page["name"] == ROUTE
-	assert {r["role"] for r in page["roles"]} == {"Accounts Manager", "System Manager"}
+	assert {r["role"] for r in page["roles"]} == {"Accounts Manager", "System Manager", "Flash Read Only"}
 	workspace = json.loads((APP / "fixtures/workspace.json").read_text())
 	assert sum(link.get("link_to") == ROUTE for link in workspace["links"]) == 1

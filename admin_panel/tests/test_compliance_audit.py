@@ -317,8 +317,8 @@ def test_endpoints_are_whitelisted_and_admin_gated():
 
 	source = (Path(__file__).resolve().parents[1] / "api" / "compliance_audit.py").read_text()
 	for fn in ("verify_audit_chain", "get_audit_anchor"):
-		stack = f"@frappe.whitelist()\n@require_admin()\n@handle_api_errors\ndef {fn}("
-		assert stack in source, f"{fn} is missing the whitelist/require_admin/handle_api_errors stack"
+		stack = f"@frappe.whitelist()\n@require_read()\n@handle_api_errors\ndef {fn}("
+		assert stack in source, f"{fn} is missing the whitelist/require_read/handle_api_errors stack"
 	# record_event is called from other endpoints, never exposed as one.
 	assert "\ndef record_event(" in source
 	assert "@frappe.whitelist()\n@require_admin()\n@handle_api_errors\ndef record_event(" not in source

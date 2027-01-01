@@ -1,4 +1,4 @@
-const WC_ALLOWED_ROLES = ["Accounts Manager", "Flash Admin", "System Manager"];
+const WC_ALLOWED_ROLES = ["Accounts Manager", "Flash Admin", "System Manager", "Flash Read Only"];
 
 frappe.pages["wallet-census"].on_page_load = function (wrapper) {
 	var page = frappe.ui.make_app_page({
@@ -174,11 +174,13 @@ class WalletCensus {
 		this.sort_dir = "desc";
 		this.poll_timer = null;
 
-		this.run_btn = this.page.set_primary_action(
-			"Run Census",
-			() => this.run_census(),
-			"refresh"
-		);
+		if (!(frappe.flash_is_read_only_only && frappe.flash_is_read_only_only())) {
+			this.run_btn = this.page.set_primary_action(
+				"Run Census",
+				() => this.run_census(),
+				"refresh"
+			);
+		}
 		this.render_shell();
 		this.load_latest();
 		this.refresh_status();

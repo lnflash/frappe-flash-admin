@@ -5,12 +5,15 @@ frappe.pages["account-hub"].on_page_load = function (wrapper) {
 		single_column: true,
 	});
 
-	if (!frappe.user_roles.includes("Accounts Manager")) {
+	const VIEW_ROLES = ["System Manager", "Accounts Manager", "Flash Admin", "Flash Read Only"];
+	if (!VIEW_ROLES.some((role) => frappe.user_roles.includes(role))) {
 		page.main.html(`
             <div class="text-center mt-5">
                 <div class="alert alert-warning">
                     <h4>Access Denied</h4>
-                    <p>You do not have permission to access this page. Please contact your administrator to get the "Accounts Manager" role.</p>
+                    <p>You do not have permission to access this page. Please contact your administrator to get one of these roles: ${VIEW_ROLES.join(
+						", "
+					)}.</p>
                 </div>
             </div>
         `);
@@ -278,6 +281,7 @@ class AccountHub {
 		this.create_layout();
 		this.cache_elements();
 		this.bind_events();
+		this.apply_read_only();
 		this.load_default_list();
 	}
 
@@ -701,6 +705,13 @@ class AccountHub {
 			merchantContainer: main.find(".merchant-container"),
 			upgradeContainer: main.find(".upgrade-container"),
 		};
+	}
+
+	apply_read_only() {
+		if (!(frappe.flash_is_read_only_only && frappe.flash_is_read_only_only())) {
+			return;
+		}
+		this.page.main.find(".ah-ident-actions").hide();
 	}
 
 	bind_events() {
@@ -1412,7 +1423,8 @@ class AccountHub {
                 ${row("Type", b.account_type)}
                 ${row("Currency", b.currency)}
                 ${
-					b.disabled
+					b.disabled ||
+					(frappe.flash_is_read_only_only && frappe.flash_is_read_only_only())
 						? "" // edit / set-default 404 for disabled docs: history only
 						: `<div style="margin-top:10px;display:flex;gap:8px;">
                     <button class="btn btn-xs btn-default banking-edit-btn" data-name="${esc(
@@ -1503,11 +1515,12 @@ class AccountHub {
 
 		// Bridge cards are read-only (Bridge owns that data); only ERP cashout
 		// accounts are editable, and only when the account has an ERP party.
-		const toolbar = d.erp_party
-			? `<div style="margin-bottom:12px;display:flex;justify-content:flex-end;">
+		const toolbar =
+			d.erp_party && !(frappe.flash_is_read_only_only && frappe.flash_is_read_only_only())
+				? `<div style="margin-bottom:12px;display:flex;justify-content:flex-end;">
                 <button class="btn btn-sm btn-primary banking-add-btn">Add Bank Account</button>
             </div>`
-			: "";
+				: "";
 		return `${toolbar}<div class="ah-info-grid">${erpSection}${bridgeSection}</div>`;
 	}
 
@@ -1701,7 +1714,10 @@ class AccountHub {
             `);
 
 			// Action buttons for unvalidated merchants
-			if (!m.validated) {
+			if (
+				!m.validated &&
+				!(frappe.flash_is_read_only_only && frappe.flash_is_read_only_only())
+			) {
 				const actionsDiv = $(`<div class="ah-merchant-actions"></div>`);
 
 				const validateBtn = $(

@@ -4,7 +4,7 @@ from decimal import ROUND_HALF_UP, Decimal
 import frappe
 import requests as requests_lib
 
-from .auth import audit_log, require_admin, require_financial, require_roles
+from .auth import audit_log, require_admin, require_financial, require_read, require_roles
 from .banking import (
 	_enabled_bank_account_names,
 	_ensure_bank_master,
@@ -26,7 +26,7 @@ from .transfer_identity_core import (
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_account_by_phone(phone):
 	"""Get account details by phone number"""
@@ -61,7 +61,7 @@ ALERT_HISTORY_FIELDS = ("title", "message", "tag", "target_username", "sent_by",
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_user_alerts(limit=10):
 	"""Return latest User Alerts.
@@ -104,7 +104,7 @@ def get_user_alerts(limit=10):
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_alert_types():
 	"""Fetch available notification topics from Flash API.
@@ -348,7 +348,7 @@ def send_user_alert(username, title, message):
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_upgrade_requests(status=None, requested_level=None, page=1, page_size=10):
 	"""Get paginated upgrade requests from Account Upgrade Request doctype"""
@@ -382,7 +382,7 @@ def get_upgrade_requests(status=None, requested_level=None, page=1, page_size=10
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def search_account(id: str):
 	"""Search account by phone number or username"""
@@ -878,7 +878,7 @@ def request_resubmission(request_id, reason_code, note=None):
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_id_verification(request_id):
 	"""The ID Verification for an upgrade request as a dict, or None if none exists yet."""
@@ -889,7 +889,7 @@ def get_id_verification(request_id):
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_idv_settings():
 	"""Current ID Verification Settings (the tunable fields only)."""
@@ -1078,7 +1078,7 @@ def _update_local_upgrade_request_phone(username, phone):
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def search_account_smart(query):
 	"""Smart search: auto-detect phone, email, username, or account ID.
@@ -1126,7 +1126,7 @@ def search_account_smart(query):
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_upgrade_requests_by_account(username):
 	"""Get upgrade request records for a specific account by username."""
@@ -1275,7 +1275,7 @@ def delete_merchant_api(merchant_id=None):
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_dashboard_stats():
 	"""Get summary stats for the admin dashboard."""
@@ -1415,7 +1415,7 @@ def _enrich_cashout(cashout_doc) -> dict:
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_cashout_requests(status=None, page=1, page_size=10):
 	"""Get paginated cashout requests from the Cashout doctype."""
@@ -1458,7 +1458,7 @@ def get_cashout_requests(status=None, page=1, page_size=10):
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def search_cashout_account(id: str):
 	"""Search cashout requests by customer name or phone number."""
@@ -1554,7 +1554,7 @@ def _attach_payer_identity(rows):
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_bridge_transfer_requests(
 	status=None, transaction_type=None, provider=None, query=None, page=1, page_size=10

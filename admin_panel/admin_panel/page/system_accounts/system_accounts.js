@@ -1,7 +1,7 @@
 // System Accounts — treasury view + gated fund movement.
-// Viewing matches require_financial (System Manager + Accounts Manager);
-// the Move Funds control is System Manager only (mirrors the backend gate).
-const SA_VIEW_ROLES = ["System Manager", "Accounts Manager"];
+// Viewing matches require_financial_read (System Manager + Accounts Manager
+// + Flash Read Only); the Move Funds control is System Manager only.
+const SA_VIEW_ROLES = ["System Manager", "Accounts Manager", "Flash Read Only"];
 
 const SA_TX_TYPES = {
 	1: { label: "Credit", dir: "in" },
@@ -172,9 +172,11 @@ class SystemAccounts {
 	constructor(page) {
 		this.page = page;
 		this.data = null;
+		this.read_only = frappe.flash_is_read_only_only && frappe.flash_is_read_only_only();
 		this.can_transfer =
-			frappe.session.user === "Administrator" ||
-			frappe.user_roles.includes("System Manager");
+			!this.read_only &&
+			(frappe.session.user === "Administrator" ||
+				frappe.user_roles.includes("System Manager"));
 		this.render_shell();
 		this.load();
 	}
@@ -271,7 +273,9 @@ class SystemAccounts {
 								)}</span>
                         <span class="sa-spacer"></span>
                         ${
-							(w.currency === "USD" || w.currency === "USDT") && !w.not_found
+							!this.read_only &&
+							(w.currency === "USD" || w.currency === "USDT") &&
+							!w.not_found
 								? `<button class="sa-btn sa-fund-btn" data-wallet="${saEsc(
 										w.wallet_id
 								  )}">Fund</button>`

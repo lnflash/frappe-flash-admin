@@ -16,10 +16,13 @@
   },
   {
    "role": "Flash Admin"
+  },
+  {
+   "role": "Flash Read Only"
   }
  ],
  "standard": "Yes",
  "system_page": 0,
  "title": "Bridge KYC",
- "modified": "2026-12-24 21:50:00.000000"
+ "modified": "2027-01-01 22:40:00.000000"
 }

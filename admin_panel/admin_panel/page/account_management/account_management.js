@@ -1,5 +1,6 @@
 frappe.pages["account-management"].on_page_load = function (wrapper) {
-	if (!frappe.user_roles.includes("Accounts Manager")) {
+	const VIEW_ROLES = ["System Manager", "Accounts Manager", "Flash Admin", "Flash Read Only"];
+	if (!VIEW_ROLES.some((role) => frappe.user_roles.includes(role))) {
 		var page = frappe.ui.make_app_page({
 			parent: wrapper,
 			title: "Flash Account Manager",
@@ -10,7 +11,9 @@ frappe.pages["account-management"].on_page_load = function (wrapper) {
             <div class="text-center mt-5">
                 <div class="alert alert-warning">
                     <h4>Access Denied</h4>
-                    <p>You do not have permission to access this page. Please contact your administrator to get the "Account Manager" role.</p>
+                    <p>You do not have permission to access this page. Please contact your administrator to get one of these roles: ${VIEW_ROLES.join(
+						", "
+					)}.</p>
                 </div>
             </div>
         `);
@@ -651,6 +654,14 @@ class FlashAccountManager {
 	}
 
 	prefetch_id_document_url(fileKey, containerEl) {
+		if (frappe.flash_is_read_only_only && frappe.flash_is_read_only_only()) {
+			containerEl.html(
+				`<span class="text-muted">${__(
+					"ID document viewing is unavailable for read-only users."
+				)}</span>`
+			);
+			return;
+		}
 		frappe.call({
 			method: "admin_panel.api.admin_api.get_id_document_url",
 			args: { file_key: fileKey },
@@ -735,8 +746,9 @@ class FlashAccountManager {
 		const statusBadge = getStatusBadgeClass(displayStatus);
 		const isPending = req.status === AccountStatus.PENDING;
 
+		const readOnly = frappe.flash_is_read_only_only && frappe.flash_is_read_only_only();
 		const actionsHtml =
-			showActions && isPending
+			showActions && isPending && !readOnly
 				? `<td style="text-align:center;">
                 <button class="modern-icon-btn modern-icon-btn-success btn-quick-approve" data-request-id="${frappe.utils.escape_html(
 					req.name
@@ -952,7 +964,8 @@ class FlashAccountManager {
 		const rejectBtn = panel.find(".btn-reject");
 
 		// Show buttons only for pending requests (not approved, rejected, or closed)
-		if (req.status === AccountStatus.PENDING) {
+		const readOnly = frappe.flash_is_read_only_only && frappe.flash_is_read_only_only();
+		if (req.status === AccountStatus.PENDING && !readOnly) {
 			approveBtn.show();
 			rejectBtn.show();
 		} else {

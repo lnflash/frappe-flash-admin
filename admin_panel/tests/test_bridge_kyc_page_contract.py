@@ -29,8 +29,8 @@ def test_endpoints_are_whitelisted_and_admin_gated():
 	"""Both endpoints carry the full decorator stack, in order — whitelist
 	alone would expose customer KYC PII to any logged-in user."""
 	for fn in ("get_kyc_overview", "get_kyc_customer"):
-		stack = f"@frappe.whitelist()\n@require_admin()\n@handle_api_errors\ndef {fn}("
-		assert stack in BRIDGE_KYC_PY, f"{fn} is missing the whitelist/require_admin/handle_api_errors stack"
+		stack = f"@frappe.whitelist()\n@require_read()\n@handle_api_errors\ndef {fn}("
+		assert stack in BRIDGE_KYC_PY, f"{fn} is missing the whitelist/require_read/handle_api_errors stack"
 
 
 def test_bridge_client_is_read_only():

@@ -8,7 +8,7 @@ join / bucket / totals logic is the pure `referral_rewards_core.build_overview`.
 
 import frappe
 
-from .auth import require_admin
+from .auth import require_read
 from .common import handle_api_errors
 from .ibex_client import IbexClient
 from .mongo_reader import load_accounts, load_invites, load_reward_counter
@@ -56,7 +56,7 @@ def _rewards_wallet_balance():
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_referral_rewards():
 	"""Live referral-reward overview: totals, tier state, funnel, per-referral rows."""

@@ -59,7 +59,7 @@
   }
  ],
  "links": [],
- "modified": "2026-08-19 17:34:15.750033",
+ "modified": "2027-01-01 22:40:00.000000",
  "modified_by": "Administrator",
  "module": "Admin Panel",
  "name": "User Alerts",
@@ -76,6 +76,13 @@
    "role": "System Manager",
    "share": 1,
    "write": 1
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Flash Read Only"
   }
  ],
  "sort_field": "modified",

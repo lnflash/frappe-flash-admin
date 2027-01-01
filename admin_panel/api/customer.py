@@ -11,7 +11,7 @@ detail panel links out to it rather than duplicating them.
 
 import frappe
 
-from .auth import require_admin
+from .auth import require_read
 from .census_core import CURRENCY_BY_ID
 from .common import handle_api_errors
 from .ibex_client import IbexClient
@@ -21,7 +21,7 @@ __all__ = ["get_customer_detail"]
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_customer_detail(query, tx_limit=25):
 	"""Resolve a customer by username / phone / accountId / wallet id and return

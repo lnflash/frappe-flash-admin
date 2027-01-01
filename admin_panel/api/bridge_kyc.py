@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 import frappe
 from frappe.utils import cstr
 
-from .auth import require_admin
+from .auth import require_read
 from .bridge_client import CUSTOMER_ID_RE, BridgeClient
 from .bridge_kyc_core import build_detail, build_overview
 from .common import handle_api_errors
@@ -25,7 +25,7 @@ def _now_iso():
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_kyc_overview():
 	"""All Bridge customers (live) joined to Flash accounts, plus status tallies."""
@@ -38,7 +38,7 @@ def get_kyc_overview():
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_kyc_customer(customer_id):
 	"""One customer's live KYC detail (endorsements, missing items, rejections)."""

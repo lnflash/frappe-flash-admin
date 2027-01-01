@@ -74,7 +74,7 @@
   },
   {
    "default": "0",
-   "description": "Set automatically: 1 once flash confirmed the username exists, 0 when the check could not run (flash unreachable or not configured). Unverified rows may silently never discount — filter on this, then open a row, change a field (Desk skips the save entirely on an untouched doc) and save to re-run the check: it flips to 1 if flash now knows the username, and stays 0 — with a warning, never a rejected save — if flash is still unreachable or still does not know it. Fix a wrong username via the Rename dialog.",
+   "description": "Set automatically: 1 once flash confirmed the username exists, 0 when the check could not run (flash unreachable or not configured). Unverified rows may silently never discount \u2014 filter on this, then open a row, change a field (Desk skips the save entirely on an untouched doc) and save to re-run the check: it flips to 1 if flash now knows the username, and stays 0 \u2014 with a warning, never a rejected save \u2014 if flash is still unreachable or still does not know it. Fix a wrong username via the Rename dialog.",
    "fieldname": "verified",
    "fieldtype": "Check",
    "in_list_view": 1,
@@ -83,7 +83,7 @@
    "read_only": 1
   },
   {
-   "description": "Set automatically from the flash account found at verification time. The username is mutable on the flash side; this is not — it is what makes a stale row detectable in one query.",
+   "description": "Set automatically from the flash account found at verification time. The username is mutable on the flash side; this is not \u2014 it is what makes a stale row detectable in one query.",
    "fieldname": "account_uuid",
    "fieldtype": "Data",
    "label": "Flash Account UUID",
@@ -103,7 +103,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-08-16 12:00:00.000000",
+ "modified": "2027-01-01 22:40:00.000000",
  "modified_by": "Administrator",
  "module": "Admin Panel",
  "name": "Fee Discount",
@@ -129,6 +129,13 @@
    "report": 1,
    "role": "Accounts Manager",
    "write": 1
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Flash Read Only"
   }
  ],
  "sort_field": "modified",

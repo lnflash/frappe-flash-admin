@@ -105,7 +105,10 @@ def test_transport_failures_are_caught_alongside_graphql_errors():
 
 
 def test_role_gate_includes_the_dedicated_service_role():
-	assert re.search(r"SUPPORT_LOOKUP_ROLES\s*=\s*\[\"Support Lookup\", \*ADMIN_ROLES\]", ENDPOINT_SRC)
+	assert re.search(
+		r"SUPPORT_LOOKUP_ROLES\s*=\s*\[\"Support Lookup\", \*ADMIN_ROLES, \"Flash Read Only\"\]",
+		ENDPOINT_SRC,
+	)
 
 
 def test_setup_provisions_the_support_lookup_role_without_desk_access():
@@ -170,7 +173,13 @@ def test_graphql_client_supports_fixed_jwt_roles():
 # Every decorator in this app that ends in a frappe.PermissionError for the
 # wrong role. require_admin/require_financial are thin wrappers over
 # require_roles (api/auth.py); a new one must be added here deliberately.
-ROLE_GATE_DECORATORS = ("require_roles", "require_admin", "require_financial")
+ROLE_GATE_DECORATORS = (
+	"require_roles",
+	"require_admin",
+	"require_financial",
+	"require_read",
+	"require_financial_read",
+)
 
 # Endpoints that are open on purpose. two_factor.update_password stands in for
 # frappe's own guest endpoint of that name: it takes the same reset key, reads

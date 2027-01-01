@@ -211,13 +211,14 @@ def test_rank_frequent_tolerates_null_hit_counts():
 
 
 def test_nav_endpoints_are_whitelisted_and_admin_gated():
-	for fn in ("get_nav", "record_visit"):
-		stack = f"@frappe.whitelist()\n@require_admin()\n@handle_api_errors\ndef {fn}("
-		assert stack in NAV_PY, f"{fn} is missing the whitelist/require_admin/handle_api_errors stack"
+	stack = "@frappe.whitelist()\n@require_read()\n@handle_api_errors\ndef get_nav("
+	assert stack in NAV_PY, "get_nav is missing the whitelist/require_read/handle_api_errors stack"
+	stack = "@frappe.whitelist()\n@require_admin()\n@handle_api_errors\ndef record_visit("
+	assert stack in NAV_PY, "record_visit is missing the whitelist/require_admin/handle_api_errors stack"
 
 
 def test_revenue_endpoint_is_whitelisted_and_admin_gated():
-	stack = "@frappe.whitelist()\n@require_admin()\n@handle_api_errors\ndef get_revenue_summary("
+	stack = "@frappe.whitelist()\n@require_read()\n@handle_api_errors\ndef get_revenue_summary("
 	assert stack in REVENUE_PY
 
 
@@ -299,8 +300,9 @@ def test_dashboard_role_gate_matches_the_api_gate():
 		)
 	)
 
-	assert f"const ADMIN_ROLES = {json.dumps(admin_roles)};" in DASHBOARD_JS
-	assert "ADMIN_ROLES.some((role) => frappe.user_roles.includes(role))" in DASHBOARD_JS
+	view_roles = [*admin_roles, "Flash Read Only"]
+	assert f"const VIEW_ROLES = {json.dumps(view_roles)};" in DASHBOARD_JS
+	assert "VIEW_ROLES.some((role) => frappe.user_roles.includes(role))" in DASHBOARD_JS
 	assert 'frappe.user_roles.includes("Accounts Manager")' not in DASHBOARD_JS
 
 
@@ -539,12 +541,13 @@ def test_dashboard_page_is_role_gated_so_others_keep_their_landing_page():
 		)
 	)
 
-	assert [row["role"] for row in dashboard["roles"]] == admin_roles
+	view_roles = [*admin_roles, "Flash Read Only"]
+	assert [row["role"] for row in dashboard["roles"]] == view_roles
 	# The Page JSON is what `bench migrate` file-syncs BEFORE after_migrate
 	# runs; if only setup.py carried the roles, every migrate would blank them
 	# and re-add them, and any code reading the Page in between would see an
 	# ungated landing page.
-	assert [row["role"] for row in DASHBOARD_PAGE["roles"]] == admin_roles
+	assert [row["role"] for row in DASHBOARD_PAGE["roles"]] == view_roles
 	# ...but the file only syncs at all when its "modified" stamp is newer
 	# than the DB row's. The roles were added after the page first shipped, so
 	# a "modified" still equal to "creation" means every existing site skips

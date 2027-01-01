@@ -1,4 +1,4 @@
-const RR_ALLOWED_ROLES = ["Accounts Manager", "Flash Admin", "System Manager"];
+const RR_ALLOWED_ROLES = ["Accounts Manager", "Flash Admin", "System Manager", "Flash Read Only"];
 
 // Reward-status buckets (clickable filters). Keys match the invite rewardStatus
 // (plus "unrewarded" for accepted-but-not-yet-paid, "sent"/"expired" for

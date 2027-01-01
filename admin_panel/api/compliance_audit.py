@@ -21,7 +21,7 @@ from datetime import datetime
 import frappe
 import requests
 
-from .auth import require_admin
+from .auth import require_read
 from .common import handle_api_errors
 
 DOCTYPE = "Compliance Audit Event"
@@ -242,14 +242,14 @@ def latest_anchor() -> dict:
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def verify_audit_chain(limit=None):
 	return verify_chain(int(limit) if limit else None)
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_audit_anchor():
 	return latest_anchor()

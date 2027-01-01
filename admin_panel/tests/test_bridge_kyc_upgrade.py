@@ -892,5 +892,5 @@ def test_load_bridge_accounts_joins_the_owner_phone_and_lookup_country(monkeypat
 
 def test_preview_is_whitelisted_and_admin_gated():
 	source = (Path(__file__).resolve().parents[1] / "api" / "bridge_kyc_upgrade.py").read_text()
-	stack = "@frappe.whitelist()\n@require_admin()\n@handle_api_errors\ndef preview_bridge_kyc_upgrades():"
+	stack = "@frappe.whitelist()\n@require_read()\n@handle_api_errors\ndef preview_bridge_kyc_upgrades():"
 	assert stack in source

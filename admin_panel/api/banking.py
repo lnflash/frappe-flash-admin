@@ -16,7 +16,7 @@ import re
 import frappe
 from frappe.utils import cstr
 
-from .auth import audit_log, require_admin
+from .auth import audit_log, require_admin, require_read
 from .banking_core import slim_external_account, slim_virtual_account
 from .bridge_client import CUSTOMER_ID_RE, BridgeApiError, BridgeClient
 from .common import handle_api_errors
@@ -92,7 +92,7 @@ def _bridge_banking(account_ref):
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_customer_banking(erp_party=None, account_ref=None, include_disabled=0):
 	"""Full banking picture for one customer: ERP cashout accounts + Bridge.

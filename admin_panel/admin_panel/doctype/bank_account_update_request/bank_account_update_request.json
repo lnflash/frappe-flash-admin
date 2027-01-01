@@ -84,7 +84,7 @@
 	],
 	"index_web_pages_for_search": 1,
 	"links": [],
-	"modified": "2026-07-13 00:00:00.000000",
+	"modified": "2027-01-01 22:40:00.000000",
 	"modified_by": "Administrator",
 	"module": "Admin Panel",
 	"name": "Bank Account Update Request",
@@ -111,6 +111,13 @@
 			"report": 1,
 			"role": "Flash Admin",
 			"write": 1
+		},
+		{
+			"export": 1,
+			"print": 1,
+			"read": 1,
+			"report": 1,
+			"role": "Flash Read Only"
 		}
 	],
 	"row_format": "Dynamic",

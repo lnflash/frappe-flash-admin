@@ -641,4 +641,11 @@ frappe.pages["alert-users"].on_page_load = function (wrapper) {
 	updateAudienceUI();
 	loadAlertTypes();
 	loadAlertHistory();
+
+	if (frappe.flash_is_read_only_only && frappe.flash_is_read_only_only()) {
+		$sendButton.hide();
+		page.main
+			.find("#alert-title, #alert-description, #alert-tag, #alert-audience, #alert-username")
+			.prop("disabled", true);
+	}
 };

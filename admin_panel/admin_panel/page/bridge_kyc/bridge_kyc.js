@@ -1,7 +1,7 @@
 // Bridge KYC — live Bridge.xyz customer status for every client, joined to
 // Flash accounts. Read-only observability: the KYC state itself is owned by
 // the flash backend + the Bridge dashboard.
-const BK_VIEW_ROLES = ["System Manager", "Accounts Manager", "Flash Admin"];
+const BK_VIEW_ROLES = ["System Manager", "Accounts Manager", "Flash Admin", "Flash Read Only"];
 
 const BK_BUCKET_LABELS = {
 	all: "All",

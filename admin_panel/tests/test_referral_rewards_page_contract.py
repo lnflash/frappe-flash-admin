@@ -41,9 +41,9 @@ def test_endpoint_decorator_stack_and_gating():
 
 	assert "def get_referral_rewards" in api_py
 	above = "\n".join(lines_above_def(api_py, "get_referral_rewards"))
-	# exact order: whitelist -> require_admin -> handle_api_errors
+	# exact order: whitelist -> require_read -> handle_api_errors
 	assert re.search(
-		r"@frappe\.whitelist\(\)\s*\n\s*@require_admin\(\)\s*\n\s*@handle_api_errors",
+		r"@frappe\.whitelist\(\)\s*\n\s*@require_read\(\)\s*\n\s*@handle_api_errors",
 		above,
 	)
 

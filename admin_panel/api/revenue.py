@@ -14,7 +14,7 @@ all-time figure is unaffected, and the dashboard states the caveat on screen.
 import frappe
 from frappe.query_builder.functions import Sum
 
-from .auth import require_admin
+from .auth import require_read
 from .common import handle_api_errors
 from .revenue_core import BASE_CURRENCY, FEE_PATTERN_SQL, pct_change, topup_fees, window_starts
 
@@ -106,7 +106,7 @@ def _topup_fees(start, end):
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_revenue_summary():
 	"""Flash fee revenue by window, split by the line that earned it."""

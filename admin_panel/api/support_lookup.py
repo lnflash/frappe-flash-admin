@@ -24,7 +24,7 @@ from .support_lookup_core import slim_support_contact
 # "Support Lookup" (created by setup.ensure_roles, no desk access) — a leaked
 # bridge key can call exactly this read and nothing else. Human admins keep
 # access for debugging.
-SUPPORT_LOOKUP_ROLES = ["Support Lookup", *ADMIN_ROLES]
+SUPPORT_LOOKUP_ROLES = ["Support Lookup", *ADMIN_ROLES, "Flash Read Only"]
 
 # Roles minted into the upstream JWT for this call. The frappe-side role gate
 # above is the security boundary; the service user deliberately does NOT hold

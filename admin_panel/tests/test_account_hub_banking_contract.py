@@ -18,7 +18,7 @@ ACCOUNT_HUB_JS = read(ADMIN_PANEL / "admin_panel" / "page" / "account_hub" / "ac
 def test_banking_endpoint_is_whitelisted_and_admin_gated():
 	"""Full bank account numbers are PII — whitelist alone would expose them
 	to any logged-in user."""
-	stack = "@frappe.whitelist()\n@require_admin()\n@handle_api_errors\ndef get_customer_banking("
+	stack = "@frappe.whitelist()\n@require_read()\n@handle_api_errors\ndef get_customer_banking("
 	assert stack in BANKING_PY
 
 
@@ -123,7 +123,7 @@ def test_every_write_is_audited():
 	assert BANKING_PY.count("audit_log(") >= 3
 	for action in ("add_bank_account", "update_bank_account", "set_default_bank_account"):
 		assert f'"{action}"' in BANKING_PY, f"audit_log entry for {action} missing"
-	assert "from .auth import audit_log, require_admin" in BANKING_PY
+	assert "from .auth import audit_log, require_admin, require_read" in BANKING_PY
 
 
 def test_bank_master_created_before_linking():
@@ -168,7 +168,7 @@ def test_hub_asks_for_disabled_accounts():
 
 def test_hub_offers_no_actions_on_disabled_accounts():
 	"""update / set_default 404 for disabled docs, so the row is history only."""
-	guard = ACCOUNT_HUB_JS.index('b.disabled\n\t\t\t\t\t\t? "" //')
+	guard = ACCOUNT_HUB_JS.index("b.disabled ||")
 	edit = ACCOUNT_HUB_JS.index('class="btn btn-xs btn-default banking-edit-btn"')
 	default = ACCOUNT_HUB_JS.index('class="btn btn-xs btn-default banking-default-btn"')
 	assert guard < edit < default

@@ -8,7 +8,7 @@ queue, and pending upgrade requests. Everything the operator needs to answer
 
 import frappe
 
-from .auth import require_admin
+from .auth import require_read
 from .common import handle_api_errors
 
 # Cashout statuses that mean "an operator still has work to do".
@@ -16,7 +16,7 @@ ACTIONABLE_CASHOUT_STATUSES = ["Pending", "In Progress"]
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_dashboard_pulse():
 	"""Census totals + deltas + history, cashout queue, upgrade queue."""
@@ -98,7 +98,7 @@ def get_dashboard_pulse():
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_transfer_pulse():
 	"""Queue vitals for the Transfer Requests page tiles.
@@ -165,7 +165,7 @@ def _processed_since(since):
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_upgrade_pulse():
 	"""Queue vitals for the Account Management (upgrade requests) tiles."""

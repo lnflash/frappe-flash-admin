@@ -2,14 +2,14 @@
 
 import frappe
 
-from .auth import require_financial
+from .auth import require_financial, require_financial_read
 from .graphql_client import GraphQLClient
 
 FIELDS = "receiptId status amount fee total openedAt message"
 
 
 @frappe.whitelist()
-@require_financial()
+@require_financial_read()
 def checking(receipt_id=None, after=None):
 	return GraphQLClient().execute_and_extract(
 		"query($id: ID, $after: ID) { usdtSupportChecking(receiptId: $id, after: $after) { "

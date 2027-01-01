@@ -22,8 +22,8 @@ IBEX_STATUS_PY = (ADMIN_PANEL / "api" / "ibex_status.py").read_text()
 
 def test_read_endpoints_carry_the_financial_gate():
 	for fn in ("get_system_accounts", "get_system_account_activity"):
-		stack = f"@frappe.whitelist()\n@require_financial()\n@handle_api_errors\ndef {fn}("
-		assert stack in API_PY, f"{fn} must be whitelisted + require_financial + handle_api_errors"
+		stack = f"@frappe.whitelist()\n@require_financial_read()\n@handle_api_errors\ndef {fn}("
+		assert stack in API_PY, f"{fn} must be whitelisted + require_financial_read + handle_api_errors"
 
 
 def test_transfer_endpoint_is_system_manager_only_with_cap_and_role_guard():
@@ -128,7 +128,9 @@ def test_funding_invoice_is_financial_gated_membership_checked_and_capped():
 
 
 def test_wallet_balance_read_is_financial_gated_and_membership_checked():
-	stack = "@frappe.whitelist()\n@require_financial()\n@handle_api_errors\ndef get_system_wallet_balance("
+	stack = (
+		"@frappe.whitelist()\n@require_financial_read()\n@handle_api_errors\ndef get_system_wallet_balance("
+	)
 	assert stack in API_PY
 	assert '"Not a system-account wallet"' in API_PY
 
@@ -138,7 +140,9 @@ def test_funding_receipt_is_invoice_settlement_not_balance_delta():
 	# hash), never infer it from a wallet-balance rise — the bankowner float grows
 	# with every cashout, so a delta cannot distinguish the funding payment from
 	# routine inflow.
-	stack = "@frappe.whitelist()\n@require_financial()\n@handle_api_errors\ndef get_funding_invoice_status("
+	stack = (
+		"@frappe.whitelist()\n@require_financial_read()\n@handle_api_errors\ndef get_funding_invoice_status("
+	)
 	assert stack in API_PY, "get_funding_invoice_status must be whitelisted + financial-gated"
 	# it reads the specific invoice by hash and interprets settlement fail-safe
 	assert "get_invoice_from_hash(" in API_PY
@@ -260,8 +264,8 @@ def test_ibex_client_write_surface_is_exactly_the_two_invoice_calls():
 
 
 def test_page_gates_and_wiring():
-	assert 'SA_VIEW_ROLES = ["System Manager", "Accounts Manager"]' in PAGE_JS
-	assert "Flash Admin" not in PAGE_JS  # view tier matches require_financial
+	assert 'SA_VIEW_ROLES = ["System Manager", "Accounts Manager", "Flash Read Only"]' in PAGE_JS
+	assert "Flash Admin" not in PAGE_JS  # view tier matches require_financial_read
 	assert 'frappe.user_roles.includes("System Manager")' in PAGE_JS  # transfer control gate
 	assert "admin_panel.api.system_accounts.get_system_accounts" in PAGE_JS
 	assert "admin_panel.api.system_accounts.get_system_account_activity" in PAGE_JS

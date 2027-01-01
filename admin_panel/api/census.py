@@ -18,7 +18,7 @@ import time
 
 import frappe
 
-from .auth import require_admin
+from .auth import require_admin, require_read
 from .census_core import build_census
 from .common import handle_api_errors
 from .ibex_client import IbexClient
@@ -98,7 +98,7 @@ def run_census_now():
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_census_status(snapshot=None):
 	"""Return status + progress for a snapshot (latest if none given)."""
@@ -118,7 +118,7 @@ def get_census_status(snapshot=None):
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_latest_census():
 	"""Return the most recent completed snapshot's full result payload."""

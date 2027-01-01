@@ -63,7 +63,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-09-01 22:43:58.000000",
+ "modified": "2027-01-01 22:40:00.000000",
  "modified_by": "Administrator",
  "module": "Admin Panel",
  "name": "Allowed Country",
@@ -85,6 +85,13 @@
    "read": 1,
    "role": "All",
    "select": 1
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Flash Read Only"
   }
  ],
  "search_fields": "country_name, iso_code, alpha2_code",

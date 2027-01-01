@@ -36,7 +36,7 @@ from datetime import timedelta
 import frappe
 
 from .admin_api import approve_upgrade_request
-from .auth import require_admin
+from .auth import require_read
 from .bridge_client import BridgeClient
 from .bridge_kyc_upgrade_core import (
 	ELIGIBLE_LEVEL_NAMES,
@@ -239,7 +239,7 @@ def run_auto_upgrade():
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def preview_bridge_kyc_upgrades():
 	"""Read-only: who the auto-upgrade would move to Level 2, who it skips and why."""

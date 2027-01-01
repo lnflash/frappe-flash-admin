@@ -43,6 +43,7 @@ frappe.pages["usdt-send-support"].on_page_load = function (wrapper) {
 			.text(row.message || "")
 			.appendTo(card);
 		if (row.status !== "Checking") return;
+		if (frappe.flash_is_read_only_only && frappe.flash_is_read_only_only()) return;
 		const actions = $("<div>").addClass("d-flex flex-wrap gap-2").appendTo(card);
 		async function verify(delivery) {
 			const buttons = actions.find("button").prop("disabled", true);

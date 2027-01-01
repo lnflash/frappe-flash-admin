@@ -92,7 +92,7 @@ def test_pulse_endpoint_is_admin_gated():
 	pulse_py = (ADMIN_PANEL / "api" / "pulse.py").read_text()
 
 	assert "@frappe.whitelist()" in pulse_py
-	assert "@require_admin()" in pulse_py
+	assert "@require_read()" in pulse_py
 	assert "@handle_api_errors" in pulse_py
 	assert "def get_dashboard_pulse" in pulse_py
 	# never ship the heavy rows payload from the pulse

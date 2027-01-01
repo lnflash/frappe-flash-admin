@@ -119,7 +119,9 @@ def test_drawer_renders_actions_only_for_fygaro_fiat_received():
 	normalized = " ".join(js.split())
 
 	assert (
-		'const showFygaroActions = req.provider === "Fygaro" && req.status === "Fiat Received"' in normalized
+		"showFygaroActions =" in normalized
+		and 'req.provider === "Fygaro" && req.status === "Fiat Received"' in normalized
+		and "!readOnly" in normalized
 	)
 	assert "btn-complete-fygaro" in js
 	assert "btn-cancel-fygaro" in js

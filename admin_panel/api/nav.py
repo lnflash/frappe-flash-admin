@@ -15,7 +15,7 @@ retention policy, and the pages become frequent in the awesomebar too.
 
 import frappe
 
-from .auth import FINANCIAL_ROLES, require_admin
+from .auth import FINANCIAL_READ_ROLES, require_admin, require_read
 from .common import handle_api_errors
 from .nav_core import FREQUENT_WINDOW_DAYS, NAV_GROUPS, by_route, normalize_route, rank_frequent
 
@@ -42,14 +42,14 @@ def _visible(link):
 	Financial support requires an Accounts Manager or System Manager.
 	"""
 	if link["route"] == "usdt-send-support":
-		return not set(FINANCIAL_ROLES).isdisjoint(frappe.get_roles())
+		return not set(FINANCIAL_READ_ROLES).isdisjoint(frappe.get_roles())
 	if link["kind"] != "doctype":
 		return True
 	return frappe.has_permission(link["doctype"], "read")
 
 
 @frappe.whitelist()
-@require_admin()
+@require_read()
 @handle_api_errors
 def get_nav():
 	"""The dashboard's link directory plus this user's frequently-used tiles."""

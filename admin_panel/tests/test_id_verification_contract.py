@@ -159,11 +159,15 @@ def test_id_verification_schema():
 
 def test_id_verification_permissions():
 	perms = perms_by_role(load("id_verification"))
-	assert set(perms) == {"System Manager", "Flash Admin"}
+	assert set(perms) == {"System Manager", "Flash Admin", "Flash Read Only"}
 	assert all(perms["System Manager"].get(p) == 1 for p in ("create", "read", "write", "delete"))
 	flash_admin = perms["Flash Admin"]
 	assert all(flash_admin.get(p) == 1 for p in ("create", "read", "write", "report", "export"))
 	assert not flash_admin.get("delete")
+	read_only = perms["Flash Read Only"]
+	assert read_only.get("read") == 1
+	for verb in ("write", "create", "delete", "submit", "amend"):
+		assert not read_only.get(verb)
 
 
 def test_id_verification_controller_enforces_status_and_reviewer_stamp():
@@ -252,7 +256,7 @@ def test_compliance_audit_event_schema():
 def test_compliance_audit_event_is_read_only_for_every_role():
 	doctype = load("compliance_audit_event")
 	perms = perms_by_role(doctype)
-	assert set(perms) == {"System Manager", "Accounts Manager", "Flash Admin"}
+	assert set(perms) == {"System Manager", "Accounts Manager", "Flash Admin", "Flash Read Only"}
 	for role, perm in perms.items():
 		assert perm.get("read") == 1, f"{role} must be able to read the ledger"
 		for verb in ("write", "delete", "cancel", "amend", "create", "submit"):
@@ -316,9 +320,13 @@ def test_id_verification_settings_is_a_single_with_defaults():
 	assert f["idv_service_url"]["fieldtype"] == "Data"
 
 	perms = perms_by_role(doctype)
-	assert set(perms) == {"System Manager", "Flash Admin"}
-	for perm in perms.values():
-		assert perm.get("read") == 1 and perm.get("write") == 1
+	assert set(perms) == {"System Manager", "Flash Admin", "Flash Read Only"}
+	for role, perm in perms.items():
+		assert perm.get("read") == 1
+		if role == "Flash Read Only":
+			assert not perm.get("write")
+		else:
+			assert perm.get("write") == 1
 
 
 # ── Account Upgrade Request ─────────────────────────────────────────────
@@ -457,8 +465,9 @@ def test_scheduler_targets_exist_and_are_not_endpoints(module, function):
 def test_decision_endpoints_are_whitelisted_and_admin_gated(signature):
 	writes = not signature.startswith(("get_id_verification", "get_idv"))
 	whitelist = '@frappe.whitelist(methods=["POST"])' if writes else "@frappe.whitelist()"
-	stack = f"{whitelist}\n@require_admin()\n@handle_api_errors\ndef {signature}:"
-	assert stack in ADMIN_API, f"{signature} is missing the whitelist/require_admin/handle_api_errors stack"
+	gate = "@require_admin()" if writes else "@require_read()"
+	stack = f"{whitelist}\n{gate}\n@handle_api_errors\ndef {signature}:"
+	assert stack in ADMIN_API, f"{signature} is missing the whitelist/{gate}/handle_api_errors stack"
 
 
 def test_approve_and_reject_still_write_the_legacy_comment_audit():

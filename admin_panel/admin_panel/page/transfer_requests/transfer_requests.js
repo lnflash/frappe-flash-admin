@@ -1,5 +1,6 @@
 frappe.pages["transfer-requests"].on_page_load = function (wrapper) {
-	if (!frappe.user_roles.includes("Accounts Manager")) {
+	const VIEW_ROLES = ["System Manager", "Accounts Manager", "Flash Admin", "Flash Read Only"];
+	if (!VIEW_ROLES.some((role) => frappe.user_roles.includes(role))) {
 		var page = frappe.ui.make_app_page({
 			parent: wrapper,
 			title: "Transfer Requests",
@@ -10,7 +11,9 @@ frappe.pages["transfer-requests"].on_page_load = function (wrapper) {
             <div class="text-center mt-5">
                 <div class="alert alert-warning">
                     <h4>Access Denied</h4>
-                    <p>You do not have permission to access this page. Please contact your administrator to get the "Accounts Manager" role.</p>
+                    <p>You do not have permission to access this page. Please contact your administrator to get one of these roles: ${VIEW_ROLES.join(
+						", "
+					)}.</p>
                 </div>
             </div>
         `);
@@ -981,7 +984,8 @@ class TransferRequestsManager {
 
 	render_cashout_actions(req, showActions = true) {
 		const actions = [];
-		if (showActions && this.canCreateCashout(req)) {
+		const readOnly = frappe.flash_is_read_only_only && frappe.flash_is_read_only_only();
+		if (showActions && !readOnly && this.canCreateCashout(req)) {
 			actions.push(`
                 <button class="modern-icon-btn modern-icon-btn-primary btn-quick-create" data-request-id="${this.escapeHtml(
 					req.name
@@ -990,7 +994,7 @@ class TransferRequestsManager {
                 </button>
             `);
 		}
-		if (showActions && this.canSettleCashout(req)) {
+		if (showActions && !readOnly && this.canSettleCashout(req)) {
 			actions.push(`
                 <button class="modern-icon-btn modern-icon-btn-primary btn-quick-confirm" data-request-id="${this.escapeHtml(
 					req.name
@@ -1360,9 +1364,10 @@ class TransferRequestsManager {
 		const createBtn = panel.find(".btn-create-cashout");
 		const confirmBtn = panel.find(".btn-confirm-payment");
 		const completeBtn = panel.find(".btn-complete-cashout");
-		createBtn.toggle(this.canCreateCashout(req));
-		confirmBtn.toggle(this.canSettleCashout(req));
-		completeBtn.toggle(this.canSettleCashout(req));
+		const readOnly = frappe.flash_is_read_only_only && frappe.flash_is_read_only_only();
+		createBtn.toggle(!readOnly && this.canCreateCashout(req));
+		confirmBtn.toggle(!readOnly && this.canSettleCashout(req));
+		completeBtn.toggle(!readOnly && this.canSettleCashout(req));
 
 		panel.show();
 	}
@@ -1677,7 +1682,9 @@ class TransferRequestsManager {
 		// Operator status actions are record-only and only apply to a Fygaro
 		// card top-up still awaiting credit. Never shown for Bridge rows or for
 		// already Completed / Cancelled / Failed / Settled top-ups.
-		const showFygaroActions = req.provider === "Fygaro" && req.status === "Fiat Received";
+		const readOnly = frappe.flash_is_read_only_only && frappe.flash_is_read_only_only();
+		const showFygaroActions =
+			!readOnly && req.provider === "Fygaro" && req.status === "Fiat Received";
 		const fygaroActions = showFygaroActions
 			? `
             <div class="d-flex gap-2 justify-content-end fygaro-topup-actions" style="gap: 12px; margin-bottom: 16px;">

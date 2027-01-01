@@ -15,6 +15,15 @@ ADMIN_ROLES = ["System Manager", "Accounts Manager", "Flash Admin"]
 # Stricter roles for financial mutations
 FINANCIAL_ROLES = ["System Manager", "Accounts Manager"]
 
+# Audit / assistant role: open every admin page and call every read endpoint,
+# never a mutation. Desk access is required so the role can use the panel.
+READ_ONLY_ROLE = "Flash Read Only"
+
+# Reads that today sit behind require_admin. Financial reads keep their
+# narrower writer set and only add READ_ONLY_ROLE (see FINANCIAL_READ_ROLES).
+READ_ROLES = [*ADMIN_ROLES, *FINANCIAL_ROLES, READ_ONLY_ROLE]
+FINANCIAL_READ_ROLES = [*FINANCIAL_ROLES, READ_ONLY_ROLE]
+
 
 def require_roles(allowed_roles=None):
 	"""Decorator: require the caller to have at least one of the allowed roles.
@@ -60,6 +69,19 @@ def require_admin():
 def require_financial():
 	"""Shortcut for financial endpoints (cashout, journal entries)."""
 	return require_roles(FINANCIAL_ROLES)
+
+
+def require_read():
+	"""Read endpoints: admin roles, financial roles, and Flash Read Only."""
+	return require_roles(READ_ROLES)
+
+
+def require_financial_read():
+	"""Financial reads: System Manager, Accounts Manager, and Flash Read Only.
+
+	Flash Admin stays excluded, matching require_financial.
+	"""
+	return require_roles(FINANCIAL_READ_ROLES)
 
 
 def audit_log(action, doc_type, doc_name, details=None):
